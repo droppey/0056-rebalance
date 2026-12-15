@@ -34,8 +34,13 @@ def event_car(ar: pd.DataFrame, i0: int, i1: int, stocks: list[str]) -> float:
 
 def ttest(values) -> dict:
     x = pd.Series(values, dtype=float).dropna()
-    t, p = stats.ttest_1samp(x, 0.0) if len(x) >= 2 else (np.nan, np.nan)
-    return {"mean": float(x.mean()) if len(x) else float("nan"), "t": float(t), "p": float(p), "n": len(x)}
+    if len(x) < 2:
+        return {"mean": float(x.mean()) if len(x) else float("nan"), "t": np.nan, "p": np.nan, "n": len(x),
+                "ci_low": np.nan, "ci_high": np.nan}
+    t, p = stats.ttest_1samp(x, 0.0)
+    half = stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x))
+    return {"mean": float(x.mean()), "t": float(t), "p": float(p), "n": len(x),
+            "ci_low": float(x.mean() - half), "ci_high": float(x.mean() + half)}
 
 
 def allowed_days(n_days: int, change_positions) -> np.ndarray:

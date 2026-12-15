@@ -72,7 +72,7 @@ def pressure(ar, ev, days, closes, turnover) -> tuple[dict, list[dict]]:
         for s in e.added:
             adv = turnover[s].iloc[e.ia - 20:e.ia].mean()
             value = holdings.shares_bought(before, after, s) * closes[s].iloc[e.ic]
-            rows.append({"event_id": e.event_id, "stock": s, "buy_value": value, "adv": adv,
+            rows.append({"event_id": e.event_id, "date": f"{e.c:%Y-%m}", "stock": s, "buy_value": value, "adv": adv,
                          "pressure": value / adv, "car": cars.get(s, np.nan)})
     df = pd.DataFrame(rows)
     ok = df.dropna(subset=["pressure", "car"])
@@ -114,7 +114,9 @@ def main() -> None:
                  "n_early": int((~ev.main & (ev.added.map(len) > 0)).sum()),
                  "first_main": f"{main_added.a.min():%Y-%m-%d}", "last_main": f"{main_added.c.max():%Y-%m-%d}"},
         "summary": summary, "robust": robust(ar, ev, events.other_etf_adds(rows, days)),
-        "paths": {side: paths(ar, ev, side) for side in SIDES}, "pressure": press, "events": event_rows,
+        "paths": {side: paths(ar, ev, side) for side in SIDES}, "pressure": press | {"points": [{k: r[k] for k in ("date", "stock", "pressure", "car")} for r in press_rows
+                                         if not (np.isnan(r["car"]) or np.isnan(r["pressure"]))]},
+        "names": names, "events": event_rows,
     }
     export.write_data_js(export.clean(payload), OUT)
 

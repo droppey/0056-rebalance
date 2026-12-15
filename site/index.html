@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0056 換股時，被選進去的股票會不會先被炒高？</title>
+<meta name="description" content="事件研究：0056 在 2008–2026 年的換股，被納入的股票從公告到 ETF 真正買進前後，相對大盤怎麼走。用元大的每日持股算買盤壓力。">
+<link rel="icon" href="data:,">
+<style>
+/* The headline's own face: Noto Serif TC Bold, cut to the headline's characters by tools/headline_font.py */
+@font-face { font-family: "Headline Serif"; src: url("fonts/headline.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #16191d;
+  --ink-2: #4f5762;
+  --ink-3: #69717d;
+  --rule: #d5dae0;
+  --grid: #e9ecf0;
+  --axis: #b4bcc6;
+  --band: #edf1f5;
+  --band-2: #f5f7f9;
+  --a: #257de0;
+  --b: #f47230;
+  --focus: #1a56b8;
+  --mark: #fff0b3;
+  --shadow: 0 6px 18px rgba(22, 25, 29, 0.12);
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --mono: ui-monospace, "SF Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #121519;
+    --ink: #e6e9ed;
+    --ink-2: #adb5bf;
+    --ink-3: #8d96a2;
+    --rule: #2c333c;
+    --grid: #20262e;
+    --axis: #4b545f;
+    --band: #1a2027;
+    --band-2: #161a20;
+    --a: #338ced;
+    --b: #e76624;
+    --focus: #8ab4ff;
+    --mark: #4a3f12;
+    --shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.75 var(--sans);
+  font-kerning: normal;
+}
+::selection { background: var(--mark); color: var(--ink); }
+a { color: inherit; text-decoration-color: var(--axis); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+a:hover { text-decoration-color: currentColor; }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+[id] { scroll-margin-top: 1.25rem; }
+code { font-family: var(--mono); font-size: 0.875em; background: var(--band); padding: 0.1em 0.35em; border-radius: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+.wrap { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+p, li, dd { text-wrap: pretty; }
+.dek, h2, h3 { text-wrap: balance; }
+.nw { white-space: nowrap; }
+/* Short display lines break between phrases; the long headline does so only on a wide measure */
+.dek, h2, h3, .exhibit-title, .query dd, table.stat th { word-break: keep-all; overflow-wrap: break-word; }
+table.stat thead .sub { word-break: normal; }
+@media (min-width: 561px) {
+  .headline { word-break: keep-all; overflow-wrap: break-word; }
+}
+p { margin: 0 0 1em; }
+
+/* Masthead: the double rule of a statistics release */
+.masthead { margin-top: 2rem; border-top: 4px solid var(--ink); }
+.masthead::before { content: ""; display: block; margin-top: 3px; border-top: 1px solid var(--ink); }
+.headline { font-family: "Noto Serif TC", "Songti TC", PMingLiU, serif; font-size: 1.875rem; line-height: 1.4; font-weight: 700; letter-spacing: 0.01em; margin: 1.5rem 0 0; text-wrap: balance; }
+.headline:empty { display: none; }
+.dek { font-size: 1.125rem; line-height: 1.6; color: var(--ink-2); margin: 1rem 0 1.5rem; }
+.query { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.query > div { padding: 0.55rem 0.75rem 0.6rem 0; }
+.query > div + div { border-left: 1px solid var(--rule); padding-left: 0.75rem; }
+.query > div:nth-child(4) { border-left: 0; padding-left: 0; }
+.query > div:nth-child(n+4) { border-top: 1px solid var(--rule); }
+.query dt { font-size: 0.8125rem; color: var(--ink-3); line-height: 1.5; }
+.query dd { margin: 0; font-size: 0.9375rem; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.toc { display: flex; flex-wrap: wrap; gap: 0.15rem 1.1rem; margin: 0.9rem 0 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+
+h2 { font-size: 1.5rem; line-height: 1.45; margin: 4rem 0 0.75rem; letter-spacing: 0.01em; }
+h3 { font-size: 1.125rem; line-height: 1.5; margin: 2.5rem 0 0.5rem; }
+.lead { color: var(--ink-2); }
+
+/* Exhibits: numbered figures and tables, unit at right, source underneath */
+.exhibit { margin: 2.25rem 0 0; }
+.exhibit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-top: 2px solid var(--ink); padding-top: 0.5rem; margin: 0; }
+.exhibit-title { font-weight: 700; line-height: 1.5; }
+.exhibit-no { margin-right: 0.6em; }
+.unit { font-size: 0.8125rem; color: var(--ink-3); white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.1rem 1.25rem; margin: 0.35rem 0 0.25rem; padding: 0; list-style: none; font-size: 0.875rem; color: var(--ink-2); }
+.key { display: inline-block; width: 1rem; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 0.45em; position: relative; top: -1px; }
+.k-a { background: var(--a); }
+.k-b { background: var(--b); }
+.k-market { background: var(--ink); }
+.source { font-size: 0.8125rem; line-height: 1.6; color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 0.45rem; margin: 0.4rem 0 0.9rem; }
+.summary { margin: 0 0 0.75rem; }
+.tableview { margin: 0 0 0.5rem; }
+.tableview > summary { cursor: pointer; font-size: 0.875rem; color: var(--ink-2); width: fit-content; }
+.tableview > summary:hover { color: var(--ink); }
+.tableview[open] > summary { margin-bottom: 0.5rem; }
+
+/* Charts */
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; }
+.chart svg:focus { outline: none; }
+.chart svg:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 2px; }
+.hit { fill: transparent; }
+.grid { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+.baseline { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
+.day0 { stroke: var(--ink-3); stroke-width: 1; shape-rendering: crispEdges; }
+.tick { fill: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.day0-label { fill: var(--ink-2); font-size: 12px; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.s-a { stroke: var(--a); }
+.s-b { stroke: var(--b); }
+.s-market { stroke: var(--ink); }
+.dot { stroke: var(--paper); stroke-width: 2; }
+.d-a { fill: var(--a); }
+.d-b { fill: var(--b); }
+.d-market { fill: var(--ink); }
+.end-name { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+.end-val { fill: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cross { pointer-events: none; }
+.cross line { stroke: var(--ink-3); stroke-width: 1; shape-rendering: crispEdges; }
+.tip { position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; min-width: 8.5rem; padding: 0.45rem 0.65rem 0.5rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; box-shadow: var(--shadow); font-size: 0.8125rem; line-height: 1.5; }
+.tip-title { color: var(--ink-3); margin-bottom: 0.1rem; }
+.tip-row { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+.tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3.8em; text-align: right; }
+.tip-row span { color: var(--ink-2); }
+.tip-row .key { margin: 0; }
+
+/* Statistical tables: thick top and bottom rules, thin header rule, pale bands */
+.table-scroll { overflow-x: auto; scrollbar-color: var(--axis) transparent; scrollbar-width: thin; }
+table.stat { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.45; font-variant-numeric: tabular-nums; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin: 0.5rem 0 0; }
+.exhibit table.stat { margin-top: 0.35rem; }
+table.stat th, table.stat td { padding: 0.45rem 0.6rem; text-align: right; vertical-align: top; }
+table.stat th:first-child, table.stat td:first-child { text-align: left; }
+table.stat thead th { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); vertical-align: bottom; border-bottom: 1px solid var(--ink); background: var(--band); }
+table.stat thead .sub { display: block; font-weight: 400; color: var(--ink-3); font-size: 0.75rem; }
+table.stat tbody th { font-weight: 400; white-space: nowrap; }
+table.stat tr.group th { background: var(--band-2); font-weight: 700; color: var(--ink); }
+table.stat tbody tr + tr:not(.group) > * { border-top: 1px solid var(--grid); }
+table.stat .v { display: block; white-space: nowrap; }
+table.stat .p { display: block; font-size: 0.75rem; color: var(--ink-3); white-space: nowrap; }
+table.stat .sig { color: var(--ink); font-weight: 700; }
+table.stat td:target { background: var(--mark); box-shadow: inset 0 0 0 2px var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  table.stat td:target { animation: mark-fade 2.6s ease-out 0.9s forwards; }
+  @keyframes mark-fade { to { background-color: transparent; } }
+}
+
+/* Reading column for methods */
+.terms { margin: 0.5rem 0 1rem; }
+.terms dt { font-weight: 700; margin-top: 0.9rem; }
+.terms dd { margin: 0.1rem 0 0; }
+.prose ul { margin: 0.25rem 0 1rem; padding-left: 1.25rem; }
+.prose li { margin: 0.4rem 0; }
+.prose li::marker { color: var(--ink-3); }
+.note { font-size: 0.875rem; color: var(--ink-2); }
+.error { border: 1px solid var(--ink); padding: 0.75rem 1rem; border-radius: 6px; }
+
+footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75rem; font-size: 0.875rem; color: var(--ink-2); }
+
+@media (max-width: 560px) {
+  .wrap { padding: 0 1rem 3rem; }
+  .masthead { margin-top: 1.25rem; }
+  .headline { font-size: 1.75rem; }
+  .dek { font-size: 1.0625rem; }
+  .query { grid-template-columns: 1fr 1fr; }
+  .query > div:nth-child(n) { border-left: 0; padding-left: 0; border-top: 0; }
+  .query > div:nth-child(even) { border-left: 1px solid var(--rule); padding-left: 0.75rem; }
+  .query > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  h2 { font-size: 1.375rem; margin-top: 3rem; }
+  table.stat { font-size: 0.8125rem; }
+  table.stat th, table.stat td { padding: 0.4rem 0.3rem; }
+  table.stat thead th { font-size: 0.75rem; }
+  table.stat thead .sub { font-size: 0.6875rem; }
+  table.stat tbody th { white-space: normal; }
+}
+@media (forced-colors: active) {
+  .line, .s-a, .s-b, .s-market { stroke: CanvasText; }
+  .s-b { stroke-dasharray: 6 4; }
+  .key { forced-color-adjust: none; }
+}
+.thin { stroke-width: 1.5; }
+.pick { margin: 0.5rem 0 0.25rem; font-size: 0.875rem; color: var(--ink-2); }
+.pick select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--axis); border-radius: 6px; padding: 0.3rem 0.5rem; margin-left: 0.35rem; min-height: 2.25rem; }
+.pick select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tip[hidden] { display: none; }
+@media (max-width: 560px) {
+  #ttests th:nth-child(5), #ttests td:nth-child(5) { display: none; }
+  #ttests td .p { white-space: normal; }
+  #ttests thead th:nth-child(2) { min-width: 4.6rem; }
+  #ttests td:last-child { white-space: nowrap; }
+}
+.headline { font-family: "Headline Serif", var(--sans); }
+.d-a.hollow { fill: var(--paper); stroke: var(--a); stroke-width: 2; }
+.d-b.hollow { fill: var(--paper); stroke: var(--b); stroke-width: 2; }
+.k-b.dashed { background: repeating-linear-gradient(90deg, var(--b) 0 5px, transparent 5px 8px); }
+.s-b { stroke-dasharray: 6 4; }
+.panel-label { fill: var(--ink-2); font-size: 12px; }
+.band { fill: var(--band); }
+.reg { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.key.dotkey { width: 10px; height: 10px; border-radius: 50%; top: -1px; }
+.key.hollow-key { background: var(--paper); box-shadow: inset 0 0 0 2px var(--b); }
+.mean-rule { stroke: var(--a); stroke-width: 1; stroke-dasharray: 3 3; shape-rendering: crispEdges; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="masthead">
+  <h1 class="headline">0056 公告換股後、真正開始買之前，被選進去的股票平均先多漲 2.5%，之後 20 天再跌回 4.3%；漲多漲少跟 0056 要買多少無關。2020 年後的 13 次未達顯著，2008–2019 年的 24 次則顯著。</h1>
+  <p class="dek">0056 每次換股都要大量買進新的成分股。它的名單在真正買進前大約兩週就公告，這段空檔裡，被選進去的股票會不會先被炒高？</p>
+  <dl class="query">
+    <div><dt>事件</dt><dd>0056 換股，有新納入的股票</dd></div>
+    <div><dt>主要樣本</dt><dd id="q-n"></dd></div>
+    <div><dt>對照樣本</dt><dd id="q-early"></dd></div>
+    <div><dt>報酬</dt><dd>個股含息報酬 − 大盤含息報酬</dd></div>
+    <div><dt>主要窗口</dt><dd>公告隔天到開始買的前一天</dd></div>
+    <div><dt>期間</dt><dd><span class="nw">2008-01</span> 到 <span class="nw">2026-06</span></dd></div>
+  </dl>
+  <nav aria-label="目錄">
+    <ul class="toc">
+      <li><a href="#fig1">圖 1 時間軸</a></li>
+      <li><a href="#fig2">圖 2 逐次換股</a></li>
+      <li><a href="#fig3">圖 3 兩個時期</a></li>
+      <li><a href="#fig4">圖 4 買盤壓力</a></li>
+      <li><a href="#tests">表 1 所有檢定</a></li>
+      <li><a href="#events">逐次名單</a></li>
+      <li><a href="#method">方法、資料與限制</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <noscript><p class="error">這頁的圖和表需要 JavaScript 才會出現。</p></noscript>
+  <p class="error" id="load-error" hidden>讀不到資料檔 <code>data.js</code>。請在專案資料夾執行 <code>uv run python run.py</code> 產生它，再重新整理這頁。</p>
+
+  <section aria-labelledby="h1">
+    <h2 id="h1">先漲，買進時不動，之後跌回去</h2>
+    <p class="lead">指數公司公告名單後，0056 要等大約兩週才開始買。我把這段時間分成三段：公告後到開始買之前（空檔）、元大實際買進的 5 天（買進期）、之後的 20 天。</p>
+    <figure class="exhibit" id="fig1">
+      <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">圖 1</span>被納入、被剔除的股票，相對大盤的累積報酬</span><span class="unit">單位：%</span></figcaption>
+      <ul class="legend"><li><span class="key k-a"></span>被納入</li><li><span class="key k-b dashed"></span>被剔除</li></ul>
+      <div class="chart" id="c1"></div>
+      <p class="source">資料來源：臺灣指數公司、FinMind、元大投信；作者計算。2020 年起的換股，每次先把該次的股票平均，再把各次平均。從公告前 5 個交易日開始累積。每次公告到換股的天數不同（大多是 10 天），所以左半邊以公告日對齊，右半邊以換股日對齊。</p>
+      <p class="summary" id="s1"></p>
+      <details class="tableview"><summary>看圖 1 的數字</summary><div class="table-scroll" id="t1"></div></details>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h2">
+    <h2 id="h2">每一次都這樣嗎</h2>
+    <figure class="exhibit" id="fig2">
+      <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">圖 2</span>每一次換股，被納入的股票在空檔和之後 20 天的表現</span><span class="unit">單位：%</span></figcaption>
+      <ul class="legend"><li><span class="key dotkey k-a"></span>空檔</li><li><span class="key dotkey hollow-key"></span>之後 20 天</li></ul>
+      <div class="chart" id="c2"></div>
+      <p class="source">資料來源同圖 1。日期是換股日。每一點是該次所有被納入股票的平均，相對大盤。虛線是 13 次空檔的平均。</p>
+      <p class="summary" id="s2"></p>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h3">
+    <h2 id="h3">0056 還小的時候也一樣</h2>
+    <p class="lead">2020 年以前，0056 的規模小很多，要買的金額也小。如果漲幅是 0056 自己買出來的，那時候應該比較看不到。</p>
+    <figure class="exhibit" id="fig3">
+      <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">圖 3</span>兩個時期，被納入股票的平均表現</span><span class="unit">單位：%</span></figcaption>
+      <div class="chart" id="c3"></div>
+      <p class="source">資料來源同圖 1。點是各次換股的平均，橫線是 95% 信賴區間（t 分配）。</p>
+      <p class="summary" id="s3"></p>
+      <details class="tableview"><summary>看圖 3 的數字</summary><div class="table-scroll" id="t3"></div></details>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h4">
+    <h2 id="h4">0056 買得越多，漲得越多嗎</h2>
+    <p class="lead">從元大每天公布的持股，可以算出每檔新股票實際買了多少，再除以這檔股票平常一天的成交金額。</p>
+    <figure class="exhibit" id="fig4">
+      <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">圖 4</span>買盤壓力和公告後到買完的漲幅</span><span class="unit">單位：%、天</span></figcaption>
+      <div class="chart" id="c4"></div>
+      <p class="source">資料來源同圖 1。橫軸是對數刻度：0056 買進的金額，等於這檔股票公告前 20 個交易日平均幾天的成交金額。縱軸是公告隔天到買進期結束、相對大盤的累積報酬。虛線是迴歸線。</p>
+      <p class="summary" id="s4"></p>
+    </figure>
+  </section>
+
+  <section aria-labelledby="tests">
+    <h2 id="tests">所有檢定，包括不顯著的</h2>
+    <p>檢定和窗口在算報酬之前就寫定了。兩種檢定的 p 值都小於 0.05，才算顯著。</p>
+    <figure class="exhibit">
+      <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">表 1</span>各時段相對大盤的平均累積報酬</span><span class="unit">單位：%</span></figcaption>
+      <div class="table-scroll" id="ttests"></div>
+      <p class="source">資料來源同圖 1。A 是公告日，C 是換股日（這天收盤後指數換成新名單；2022-06 起，元大都從這天開始買）。以「一次換股」為一筆。粗體是兩種檢定都通過。</p>
+    </figure>
+    <h3 id="why-split">為什麼兩種檢定差這麼多</h3>
+    <p id="s-split"></p>
+    <h3>穩健性檢查</h3>
+    <figure class="exhibit">
+      <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">表 2</span>主要樣本換個算法</span><span class="unit">單位：%</span></figcaption>
+      <div class="table-scroll" id="trobust"></div>
+      <p class="source">資料來源同圖 1。2022-12 那次換了選股方法，一次納入 26 檔。「其他 ETF」是換股日前後 10 個交易日內，也被其他高股息 ETF 納入的股票。</p>
+    </figure>
+    <p id="s-robust"></p>
+  </section>
+
+  <section aria-labelledby="events">
+    <h2 id="events">逐次名單</h2>
+    <p class="pick"><label for="ev">換股</label> <select id="ev"></select></p>
+    <div class="table-scroll" id="tev"></div>
+    <p class="source">「—」表示那段期間有一天以上沒有資料，或股價變動對不上除權息紀錄，不列入計算。買盤壓力只算 2020 年起被納入的股票。</p>
+  </section>
+
+  <section aria-labelledby="method" class="prose">
+    <h2 id="method">方法、資料與限制</h2>
+
+    <h3>時間怎麼對齊</h3>
+    <dl class="terms">
+      <dt>公告日（A）</dt>
+      <dd>臺灣指數公司在收盤後公告新名單，所以公告當天的股價還沒反應，「空檔」從隔天算起。</dd>
+      <dt>換股日（C）</dt>
+      <dd>這天收盤後，指數換成新名單。元大的持股顯示，2022-06 起每一次，C 當天收盤時就已經買進新股票的一到兩成多（大多約五分之一），所以 C 算在買進期，不算在空檔。</dd>
+      <dt>三段窗口</dt>
+      <dd>空檔：A+1 到 C−1。買進期：C 到 C+4。之後：C+5 到 C+24。另外也看公告前 5 天（消息有沒有先漏）和公告當天。</dd>
+    </dl>
+
+    <h3>報酬和檢定</h3>
+    <dl class="terms">
+      <dt>相對大盤的報酬</dt>
+      <dd>個股的含息報酬減掉大盤的含息報酬指數。高股息股常在 6、7 月除息，不用含息報酬，除息會被誤當成下跌。</dd>
+      <dt>以一次換股為一筆</dt>
+      <dd>同一次換股的股票常一起漲跌，不是獨立的。先把同一次的股票平均，再拿 13 次的平均做檢定，比較不會高估顯著性。</dd>
+      <dt>t 檢定</dt>
+      <dd>看 13 次的平均離 0 夠不夠遠。p 值的意思是：如果其實沒有效果，單靠運氣得到這麼極端的結果，機率有多大。</dd>
+      <dt>安慰劑檢定</dt>
+      <dd>同一批股票，把窗口搬到隨機的日子（離任何一次換股超過 30 個交易日、長度不變），重算 1,000 次，看有多常得到一樣極端的結果。它回答的是：「這批高股息股本來就會這樣漲嗎？」</dd>
+      <dt>能測到多小的效果</dt>
+      <dd>只有 13 筆時，平均要大約是各次差異（標準差）的 0.85 倍，才有八成機會測出來。所以「未達顯著」的意思是證據不夠強，不能證明沒有效果。</dd>
+      <dt>買盤壓力</dt>
+      <dd>元大在 C+7 收盤的持股股數減掉 C−1 的，乘上 C 的收盤價，再除以公告前 20 個交易日的平均成交金額。用個股做迴歸，標準誤依換股分群。</dd>
+    </dl>
+
+    <h3>看到結果之前改過的地方</h3>
+    <ul>
+      <li>原本把空檔定為 A+1 到 C、買進期定為 C+1 到 C+5。抓了元大持股才發現 C 當天就開始買，三段都往前移一天。改的時候還沒算過任何報酬。</li>
+      <li>2024-12 起，元大的買賣拖到 C+5 以後才完成（被剔除的股票到 C+7 才賣完），所以買盤壓力改用 C+7 的持股；買進期的窗口照原本的 5 天。</li>
+    </ul>
+
+    <h3>資料</h3>
+    <ul>
+      <li>換股名單、公告日、換股日：<a href="https://taiwanindex.com.tw/" rel="noopener">臺灣指數公司</a>的技術通知，每一次都跟元大換股前後的持股比對過。</li>
+      <li>股價、成交金額、除權息、大盤含息報酬指數：<a href="https://finmindtrade.com/" rel="noopener">FinMind</a>。</li>
+      <li>0056 每日持股：<a href="https://www.yuantaetfs.com/tradeInfo/pcf/0056" rel="noopener">元大投信的申購買回清單</a>，2020 年起有全部持股的股數。</li>
+    </ul>
+
+    <h3>限制</h3>
+    <ul>
+      <li><b>事件少。</b>2020 年起只有 13 次換股有納入新股票，只測得到大的效果。</li>
+      <li><b>漲了不一定是 0056 推的。</b>同一段時間，其他高股息 ETF 也可能買同一檔；市場也可能自己猜到名單。2026-06 那次的大漲，主要來自同時期記憶體股的行情。</li>
+      <li><b>公告時間。</b>「收盤後公告」來自臺灣指數公司的慣例和新聞時間，沒有每一次都查到原文時間。</li>
+      <li><b>買盤壓力只算 0056 自己。</b>不含其他 ETF 和跟單的人。持股股數的變化也包含這段期間的申購和買回。</li>
+      <li><b>日資料。</b>看不到盤中誰在買。</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>這是研究練習，不是投資建議。</p>
+  <p>資料截至 2026-11-30。這頁不需要連網：所有數字都在 <code>data.js</code>，由 <code>uv run python run.py</code> 從原始資料重新算出。</p>
+  <p>作者：droppey。程式碼、資料處理和測試都在 <a href="https://github.com/droppey/0056-rebalance">GitHub</a>。</p>
+</footer>
+
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var S = window.STUDY;
+  if (!S) { document.getElementById("load-error").hidden = false; return; }
+  var NS = "http://www.w3.org/2000/svg", MINUS = "−";
+  var $ = function (id) { return document.getElementById(id); };
+  // ---------- formatting ----------
+  function num(x, dec, plus) {
+    var s = Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    if (!/[1-9]/.test(s)) return s;
+    return (x < 0 ? MINUS : plus ? "+" : "") + s;
+  }
+  function pct(x, dec) { return num(x * 100, dec == null ? 2 : dec, true) + "%"; }
+  function lots(x) { return num(x / 1e4, 1) + " 萬口"; }
+  function pval(p) { return p == null ? "—" : p < 0.001 ? "<0.001" : p.toFixed(3); }
+
+  // ---------- DOM ----------
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function sv(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function stext(parent, x, y, text, cls, anchor) {
+    sv("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "start" }, parent).textContent = text;
+  }
+  function table(host, head, rows) {
+    var t = h("table", "stat"), tr = h("tr"), thead = h("thead"), body = h("tbody");
+    head.forEach(function (c) { var th = h("th", null, c); th.scope = "col"; tr.appendChild(th); });
+    thead.appendChild(tr); t.appendChild(thead);
+    rows.forEach(function (r) {
+      var row = h("tr", r.group ? "group" : null);
+      (r.group ? [r.group] : r.cells).forEach(function (c, i) {
+        var e = h(i ? "td" : "th", r.bold && i ? "sig" : null);
+        if (!i) e.scope = r.group ? "colgroup" : "row";
+        if (r.group) e.colSpan = head.length;
+        if (Array.isArray(c)) { e.appendChild(h("span", "v", c[0])); e.appendChild(h("span", "p", c[1])); }
+        else e.textContent = c;
+        row.appendChild(e);
+      });
+      body.appendChild(row);
+    });
+    t.appendChild(body); host.textContent = ""; host.appendChild(t);
+  }
+  function ticks(lo, hi, count) {
+    var raw = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var step = (f > 5 ? 10 : f > 2 ? 5 : f > 1 ? 2 : 1) * mag, out = [];
+    for (var k = Math.floor(lo / step + 1e-9); k <= Math.ceil(hi / step - 1e-9); k++) out.push(k * step);
+    return out;
+  }
+
+  // ---------- tooltip shared by every chart ----------
+  function tooltip(host) {
+    var tip = h("div", "tip"); tip.hidden = true; host.appendChild(tip);
+    return {
+      hide: function () { tip.hidden = true; },
+      show: function (x, y, title, rows) {
+        tip.textContent = ""; tip.appendChild(h("div", "tip-title", title));
+        rows.forEach(function (r) {
+          var d = h("div", "tip-row");
+          if (r.key) d.appendChild(h("span", "key " + r.key));
+          d.appendChild(h("b", null, r.value)); d.appendChild(h("span", null, r.name)); tip.appendChild(d);
+        });
+        tip.hidden = false;
+        var w = tip.offsetWidth, left = x + 14;
+        if (left + w > host.clientWidth) left = x - w - 14;
+        tip.style.transform = "translate(" + Math.max(0, Math.min(left, host.clientWidth - w)) + "px," + y + "px)";
+      }
+    };
+  }
+
+  // ---------- means with confidence intervals ----------
+  function dots(host, rows, label) {
+    host.textContent = "";
+    var W = Math.max(280, host.clientWidth), wide = W >= 520, RH = 46, m = { l: wide ? 190 : 118, r: wide ? 64 : 54, t: 8, b: 28 };
+    var H = m.t + m.b + RH * rows.length, pw = W - m.l - m.r;
+    var ts = ticks(Math.min.apply(null, rows.map(function (r) { return r.ci_low; })),
+                   Math.max.apply(null, rows.map(function (r) { return r.ci_high; })), wide ? 6 : 4);
+    var lo = ts[0], hi = ts[ts.length - 1];
+    function X(v) { return m.l + (v - lo) / (hi - lo) * pw; }
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": label }, host);
+    ts.forEach(function (t) {
+      sv("line", { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, "class": Math.abs(t) < 1e-12 ? "day0" : "grid" }, svg);
+      stext(svg, X(t), H - 8, num(t * 100, 1, true), "tick", "middle");
+    });
+    var tip = tooltip(host);
+    rows.forEach(function (r, i) {
+      var y = m.t + RH * (i + .5);
+      stext(svg, 0, y - 2, r.name, "end-name"); stext(svg, 0, y + 14, r.sub, "tick");
+      sv("line", { x1: X(r.ci_low), x2: X(r.ci_high), y1: y, y2: y, "class": "line s-a" }, svg);
+      sv("circle", { cx: X(r.mean), cy: y, r: 6, "class": "dot d-a" }, svg);
+      stext(svg, W, y + 4, pct(r.mean), "end-val", "end");
+      var hit = sv("rect", { x: 0, y: y - RH / 2, width: W, height: RH, "class": "hit" }, svg);
+      hit.addEventListener("pointermove", function () {
+        tip.show(X(r.mean), y + 12, r.name, [{ value: pct(r.mean), name: "平均" },
+          { value: pct(r.ci_low), name: "區間下限" }, { value: pct(r.ci_high), name: "區間上限" }, { value: r.n, name: "筆" }]);
+      });
+      hit.addEventListener("pointerleave", tip.hide);
+    });
+  }
+  var WIN = [["pre", "公告前 5 天", "A−5 到 A−1"], ["a0", "公告當天", "A"], ["gap", "空檔", "A+1 到 C−1"],
+             ["transition", "買進期", "C 到 C+4"], ["after", "之後 20 天", "C+5 到 C+24"]];
+  var M = S.summary.main.added, E = S.summary.early.added;
+  function sig(r) { return r.p < 0.05 && r.placebo_p < 0.05; }
+  function pv(r) { return "p = " + pval(r.p) + " 和 " + pval(r.placebo_p); }
+
+  // ---------- figure 1: two aligned panels ----------
+  function fig1(host) {
+    host.textContent = "";
+    var P = S.paths, W = Math.max(280, host.clientWidth), wide = W >= 520, H = 280;
+    var m = { l: 44, r: wide ? 70 : 46, t: 30, b: 30 }, gap = 18, pw = W - m.l - m.r - gap;
+    var na = P.added.a.length, nc = P.added.c.length, wa = pw * na / (na + nc), wc = pw - wa;
+    var all = [].concat(P.added.a, P.added.c, P.removed.a, P.removed.c, [0]);
+    var ts = ticks(Math.min.apply(null, all), Math.max.apply(null, all), 5), lo = ts[0], hi = ts[ts.length - 1];
+    function Y(v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); }
+    function XA(i) { return m.l + (i + .5) * wa / na; }
+    function XC(i) { return m.l + wa + gap + (i + .5) * wc / nc; }
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0",
+      "aria-label": "被納入的股票從公告前 5 天到換股後 24 天的平均累積報酬，數字在下面的表。" }, host);
+    sv("rect", { x: 0, y: 0, width: W, height: H, "class": "hit" }, svg);
+    var gapEnd = P.added.a_offsets.length - 1;
+    sv("rect", { x: XA(P.added.a_offsets.indexOf(1)) - wa / na / 2, y: m.t, width: (gapEnd - P.added.a_offsets.indexOf(1) + 1) * wa / na, height: H - m.t - m.b, "class": "band" }, svg);
+    sv("rect", { x: XC(0) - wc / nc / 2, y: m.t, width: 5 * wc / nc, height: H - m.t - m.b, "class": "band" }, svg);
+    stext(svg, XA(P.added.a_offsets.indexOf(1)) - wa / na / 2 + 4, m.t - 8, "空檔", "panel-label");
+    stext(svg, XC(0) - wc / nc / 2 + 2, m.t - 8, "買進期", "panel-label");
+    ts.forEach(function (t) {
+      [[m.l, m.l + wa], [m.l + wa + gap, m.l + pw + gap]].forEach(function (s) {
+        sv("line", { x1: s[0], x2: s[1], y1: Y(t), y2: Y(t), "class": Math.abs(t) < 1e-12 ? "baseline" : "grid" }, svg);
+      });
+      stext(svg, m.l - 8, Y(t) + 4, num(t * 100, 0, true), "tick", "end");
+    });
+    P.added.a_offsets.forEach(function (o, i) {
+      if (o % 5 === 0) stext(svg, XA(i), H - 10, o === 0 ? "A" : "A" + (o > 0 ? "+" : MINUS) + Math.abs(o), "tick", "middle");
+    });
+    P.added.c_offsets.forEach(function (o, i) {
+      if (o % (wide ? 5 : 10) === 0) stext(svg, XC(i), H - 10, o === 0 ? "C" : "C+" + o, "tick", "middle");
+    });
+    [["added", "s-a", "d-a", "被納入"], ["removed", "s-b", "d-b", "被剔除"]].forEach(function (g) {
+      var p = P[g[0]];
+      sv("path", { d: p.a.map(function (v, i) { return (i ? "L" : "M") + XA(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(""), "class": "line " + g[1] }, svg);
+      sv("path", { d: p.c.map(function (v, i) { return (i ? "L" : "M") + XC(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(""), "class": "line " + g[1] }, svg);
+    });
+    var ends = [["added", "被納入"], ["removed", "被剔除"]].map(function (g) { return { name: g[1], v: P[g[0]].c[nc - 1], y: Y(P[g[0]].c[nc - 1]) }; })
+      .sort(function (a, b) { return a.y - b.y; });
+    if (ends[1].y - ends[0].y < 17) ends[1].y = ends[0].y + 17;
+    ends.forEach(function (e) { stext(svg, m.l + pw + gap + 6, e.y + 4, (wide ? e.name + " " : "") + pct(e.v, 1), "end-val"); });
+    var cross = sv("g", { "class": "cross", visibility: "hidden" }, svg), rule = sv("line", { y1: m.t, y2: H - m.b }, cross);
+    var pts = [sv("circle", { r: 4.5, "class": "dot d-a" }, cross), sv("circle", { r: 4.5, "class": "dot d-b" }, cross)];
+    var tip = tooltip(host), at = na + nc - 1;
+    function show(k) {
+      at = Math.max(0, Math.min(na + nc - 1, k));
+      var inA = at < na, i = inA ? at : at - na, x = inA ? XA(i) : XC(i), key = inA ? "a" : "c";
+      var label = inA ? (P.added.a_offsets[i] === 0 ? "公告日 A" : "A" + (P.added.a_offsets[i] > 0 ? "+" : MINUS) + Math.abs(P.added.a_offsets[i])) : (i ? "C+" + i : "換股日 C");
+      rule.setAttribute("x1", x); rule.setAttribute("x2", x);
+      [["added", 0], ["removed", 1]].forEach(function (g) { pts[g[1]].setAttribute("cx", x); pts[g[1]].setAttribute("cy", Y(P[g[0]][key][i])); });
+      cross.setAttribute("visibility", "visible");
+      tip.show(x, m.t, label, [{ key: "k-a", value: pct(P.added[key][i]), name: "被納入" }, { key: "k-b dashed", value: pct(P.removed[key][i]), name: "被剔除" }]);
+    }
+    function hide() { cross.setAttribute("visibility", "hidden"); tip.hide(); }
+    function move(e) {
+      var x = e.clientX - svg.getBoundingClientRect().left;
+      show(x < m.l + wa + gap / 2 ? Math.floor((x - m.l) / (wa / na)) : na + Math.floor((x - m.l - wa - gap) / (wc / nc)));
+    }
+    svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", hide); svg.addEventListener("blur", hide);
+    svg.addEventListener("focus", function () { if (svg.matches(":focus-visible")) show(at); });
+    svg.addEventListener("keydown", function (e) {
+      var step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (e.key === "Escape") return hide();
+      if (!step) return;
+      e.preventDefault(); show(at + step);
+    });
+  }
+  var P = S.paths;
+  table($("t1"), ["日", "被納入", "被剔除"],
+    P.added.a_offsets.map(function (o, i) { return { cells: [o === 0 ? "A" : "A" + (o > 0 ? "+" : MINUS) + Math.abs(o), pct(P.added.a[i]), pct(P.removed.a[i])] }; })
+    .concat(P.added.c_offsets.map(function (o, i) { return { cells: [o ? "C+" + o : "C", pct(P.added.c[i]), pct(P.removed.c[i])] }; })));
+  $("s1").textContent = "被納入的股票在空檔裡平均多漲 " + pct(M.gap.mean, 1) + "，元大買進的 5 天幾乎不動（" + pct(M.transition.mean, 1) + "），之後 20 天跌回 " + pct(-M.after.mean, 1).replace("+", "") + "。被剔除的股票在空檔裡沒有明顯反應（" + pct(S.summary.main.removed.gap.mean, 1) + "）。";
+
+  // ---------- figure 2: one row per rebalance ----------
+  var EV = S.events.filter(function (e) { return e.main && e.added_stocks.length; });
+  function fig2(host) {
+    host.textContent = "";
+    var W = Math.max(280, host.clientWidth), wide = W >= 520, RH = 30, m = { l: wide ? 120 : 76, r: 12, t: 8, b: 28 };
+    var H = m.t + m.b + RH * EV.length, pw = W - m.l - m.r;
+    var all = [0]; EV.forEach(function (e) { all.push(e.added.gap, e.added.after); });
+    var ts = ticks(Math.min.apply(null, all), Math.max.apply(null, all), wide ? 6 : 4), lo = ts[0], hi = ts[ts.length - 1];
+    function X(v) { return m.l + (v - lo) / (hi - lo) * pw; }
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "13 次換股各自的空檔和之後 20 天表現，數字在下面的逐次名單。" }, host);
+    ts.forEach(function (t) {
+      sv("line", { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, "class": Math.abs(t) < 1e-12 ? "baseline" : "grid" }, svg);
+      stext(svg, X(t), H - 8, num(t * 100, 0, true), "tick", "middle");
+    });
+    sv("line", { x1: X(M.gap.mean), x2: X(M.gap.mean), y1: m.t, y2: H - m.b, "class": "mean-rule" }, svg);
+    var tip = tooltip(host);
+    EV.forEach(function (e, i) {
+      var y = m.t + RH * (i + .5);
+      stext(svg, 0, y + 4, e.c.slice(0, 7) + (wide ? "（" + e.added_stocks.length + " 檔）" : ""), "tick");
+      sv("line", { x1: X(e.added.gap), x2: X(e.added.after), y1: y, y2: y, "class": "grid" }, svg);
+      sv("circle", { cx: X(e.added.after), cy: y, r: 5, "class": "dot d-b hollow" }, svg);
+      sv("circle", { cx: X(e.added.gap), cy: y, r: 5, "class": "dot d-a" }, svg);
+      var hit = sv("rect", { x: 0, y: y - RH / 2, width: W, height: RH, "class": "hit" }, svg);
+      hit.addEventListener("pointermove", function () {
+        tip.show(X(e.added.gap), y + 10, "換股日 " + e.c + "，納入 " + e.added_stocks.length + " 檔",
+          [{ key: "dotkey k-a", value: pct(e.added.gap), name: "空檔" }, { key: "dotkey hollow-key", value: pct(e.added.after), name: "之後 20 天" }]);
+      });
+      hit.addEventListener("pointerleave", tip.hide);
+    });
+  }
+  var up = EV.filter(function (e) { return e.added.gap > 0; }).length, down = EV.filter(function (e) { return e.added.after < 0; }).length;
+  $("s2").textContent = EV.length + " 次裡，有 " + up + " 次在空檔是正的，" + down + " 次在之後 20 天是負的。各次差很多：2026-06 那次空檔多漲 " + pct(EV[EV.length - 1].added.gap, 1) + "，2025-06 那次反而落後大盤 " + num(-EV.filter(function (e) { return e.c.slice(0, 7) === "2025-06"; })[0].added.gap * 100, 1) + "%。";
+
+  // ---------- figure 3: two periods ----------
+  var g3 = [["2008–2019 年", "空檔", E.gap], ["2020 年起", "空檔", M.gap], ["2008–2019 年", "之後 20 天", E.after], ["2020 年起", "之後 20 天", M.after]]
+    .map(function (r) { return { name: r[0], sub: r[1] + "，" + r[2].n + " 次", mean: r[2].mean, ci_low: r[2].ci_low, ci_high: r[2].ci_high, n: r[2].n }; });
+  table($("t3"), ["時期", "時段", "平均", "95% 信賴區間", "次數"], g3.map(function (r) {
+    return { cells: [r.name, r.sub.split("，")[0], pct(r.mean), pct(r.ci_low) + " 到 " + pct(r.ci_high), r.n] };
+  }));
+  $("s3").textContent = "2008–2019 年的 " + E.gap.n + " 次換股，空檔平均多漲 " + pct(E.gap.mean, 1) + "，之後 20 天跌回 " + pct(-E.after.mean, 1).replace("+", "") + "，兩種檢定都通過（" + pv(E.gap) + "；" + pv(E.after) + "）。那時 0056 小很多，漲跌的形狀卻和 2020 年後差不多。";
+
+  // ---------- figure 4: pressure scatter ----------
+  var PR = S.pressure, pts4 = PR.points;
+  function fig4(host) {
+    host.textContent = "";
+    var W = Math.max(280, host.clientWidth), wide = W >= 520, H = 300, m = { l: 44, r: 16, t: 12, b: 34 };
+    var lx = function (v) { return Math.log10(v); };
+    var xs = pts4.map(function (p) { return lx(p.pressure); }), ys = pts4.map(function (p) { return p.car; }).concat([0]);
+    var xlo = Math.floor(Math.min.apply(null, xs)), xhi = Math.ceil(Math.max.apply(null, xs));
+    var ts = ticks(Math.min.apply(null, ys), Math.max.apply(null, ys), 5), lo = ts[0], hi = ts[ts.length - 1];
+    function X(v) { return m.l + (lx(v) - xlo) / (xhi - xlo) * (W - m.l - m.r); }
+    function Y(v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); }
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
+      "aria-label": "84 檔被納入股票的買盤壓力和漲幅散布圖，看不出關係。" }, host);
+    ts.forEach(function (t) {
+      sv("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), "class": Math.abs(t) < 1e-12 ? "baseline" : "grid" }, svg);
+      stext(svg, m.l - 8, Y(t) + 4, num(t * 100, 0, true), "tick", "end");
+    });
+    for (var k = xlo; k <= xhi; k++) {
+      sv("line", { x1: X(Math.pow(10, k)), x2: X(Math.pow(10, k)), y1: m.t, y2: H - m.b, "class": "grid" }, svg);
+      stext(svg, X(Math.pow(10, k)), H - 12, num(Math.pow(10, k), Math.max(0, -k)) + " 天", "tick", "middle");
+    }
+    var x0 = Math.pow(10, xlo), x1 = Math.pow(10, xhi), seg = [];
+    for (var j = 0; j <= 40; j++) { var v = x0 * Math.pow(x1 / x0, j / 40); seg.push((j ? "L" : "M") + X(v).toFixed(1) + "," + Y(PR.a + PR.b * v).toFixed(1)); }
+    sv("path", { d: seg.join(""), "class": "reg" }, svg);
+    var tip = tooltip(host);
+    pts4.forEach(function (p) {
+      var c = sv("circle", { cx: X(p.pressure), cy: Y(p.car), r: 4.5, "class": "dot d-a" }, svg);
+      var hit = sv("circle", { cx: X(p.pressure), cy: Y(p.car), r: 10, "class": "hit" }, svg);
+      hit.addEventListener("pointermove", function () {
+        tip.show(X(p.pressure), Y(p.car), (S.names[p.stock] || p.stock) + "（" + p.stock + "），" + p.date,
+          [{ value: num(p.pressure, 1) + " 天", name: "買盤壓力" }, { value: pct(p.car), name: "相對大盤" }]);
+      });
+      hit.addEventListener("pointerleave", tip.hide);
+    });
+  }
+  $("s4").textContent = "0056 買進的金額，中位數大約是這檔股票平常 " + num(median(pts4.map(function (p) { return p.pressure; })), 1) + " 天的成交金額，最多約 " + num(Math.max.apply(null, pts4.map(function (p) { return p.pressure; })), 0) + " 天。但買得多的股票沒有漲得比較多：壓力每多 1 天，漲幅平均差 " + pct(PR.b, 2) + "，p = " + pval(PR.p) + "。如果漲幅是 0056 自己的買盤推出來的，這條線應該往右上。";
+  function median(a) { a = a.slice().sort(function (x, y) { return x - y; }); var n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; }
+
+  // ---------- table 1 ----------
+  var rows = [];
+  [["main", "2020 年起"], ["early", "2008–2019 年"]].forEach(function (s) {
+    [["added", "被納入"], ["removed", "被剔除"]].forEach(function (side) {
+      var X = S.summary[s[0]][side[0]];
+      rows.push({ group: s[1] + "，" + side[1] + "（" + X.gap.n + " 次）" + (s[0] === "main" && side[0] === "added" ? "：主要" : "") });
+      WIN.forEach(function (w) {
+        var r = X[w[0]];
+        rows.push({ bold: sig(r), cells: [[w[1], w[2]], pct(r.mean), pval(r.p), pval(r.placebo_p), sig(r) ? "顯著" : "不顯著"] });
+      });
+    });
+  });
+  table($("ttests"), ["時段", "平均", "t 檢定 p", "安慰劑 p", "結論"], rows);
+  $("s-split").textContent = "主要樣本的空檔，安慰劑檢定很強（p = " + pval(M.gap.placebo_p) + "），t 檢定差一點（p = " + pval(M.gap.p) + "）。兩者問的問題不同：安慰劑檢定拿這批股票平常任意 9 天的表現來比，平常很少連續多漲 2.5%；t 檢定則看 13 次之間差多少，而這 13 次差很多，從 " + pct(Math.min.apply(null, EV.map(function (e) { return e.added.gap; })), 1) + " 到 " + pct(Math.max.apply(null, EV.map(function (e) { return e.added.gap; })), 1) + "。換股時的波動比平常大，所以 t 檢定比較保守。照事先定的規則，兩個都要過，這裡只能說「未達顯著」。";
+
+  // ---------- table 2 ----------
+  var R = S.robust;
+  table($("trobust"), ["算法", "空檔", "買進期", "之後 20 天"], [
+    { cells: ["原本（13 次）", pct(M.gap.mean), pct(M.transition.mean), pct(M.after.mean)] },
+    { cells: ["排除 2022-12（12 次）", [pct(R.gap.ex_method_change.mean), "p = " + pval(R.gap.ex_method_change.p)], [pct(R.transition.ex_method_change.mean), "p = " + pval(R.transition.ex_method_change.p)], [pct(R.after.ex_method_change.mean), "p = " + pval(R.after.ex_method_change.p)]] },
+    { cells: ["排除也被其他 ETF 納入的股票", [pct(R.gap.ex_other_etf.mean), "p = " + pval(R.gap.ex_other_etf.p)], [pct(R.transition.ex_other_etf.mean), "p = " + pval(R.transition.ex_other_etf.p)], [pct(R.after.ex_other_etf.mean), "p = " + pval(R.after.ex_other_etf.p)]] },
+    { cells: ["以個股為單位：平均", pct(R.gap.stock_level.mean), pct(R.transition.stock_level.mean), pct(R.after.stock_level.mean)] },
+    { cells: ["以個股為單位：中位數", pct(R.gap.stock_level.median), pct(R.transition.stock_level.median), pct(R.after.stock_level.median)] },
+    { cells: ["以個股為單位：正的比例", num(R.gap.stock_level.share_positive * 100, 0) + "%", num(R.transition.stock_level.share_positive * 100, 0) + "%", num(R.after.stock_level.share_positive * 100, 0) + "%"] }
+  ]);
+  $("s-robust").textContent = "排除 2022-12 那次，結果幾乎不變。排除也被其他 ETF 納入的 " + R.ex_other_etf_dropped + " 檔次後，空檔的漲幅變小（" + pct(R.gap.ex_other_etf.mean, 1) + "），之後 20 天的回跌也變小（" + pct(R.after.ex_other_etf.mean, 1) + "）：有一部分的漲跌，可能跟其他 ETF 同時換股有關。以個股來看，" + num(R.gap.stock_level.share_positive * 100, 0) + "% 的股票在空檔是正的，" + num(100 - R.after.stock_level.share_positive * 100, 0) + "% 在之後 20 天是負的。";
+
+  // ---------- per-event list ----------
+  S.events.slice().reverse().forEach(function (e) {
+    var o = h("option", null, e.c + " 換股（納入 " + e.added_stocks.length + "、剔除 " + e.removed_stocks.length + "）" + (e.main ? "" : "，對照樣本"));
+    o.value = e.id; $("ev").appendChild(o);
+  });
+  function evTable() {
+    var e = S.events.filter(function (x) { return x.id === $("ev").value; })[0], rs = [];
+    var f = function (v) { return v == null ? "—" : pct(v, 1); };
+    [["added_stocks", "被納入"], ["removed_stocks", "被剔除"]].forEach(function (side) {
+      if (!e[side[0]].length) return;
+      rs.push({ group: side[1] + "（公告 " + e.a + "，換股 " + e.c + "）" });
+      e[side[0]].forEach(function (s) {
+        rs.push({ cells: [s.name + " " + s.id, f(s.pre), f(s.gap), f(s.transition), f(s.after), s.pressure == null ? "—" : num(s.pressure, 1) + " 天"] });
+      });
+    });
+    table($("tev"), ["股票", "公告前", "空檔", "買進期", "之後", "買盤壓力"], rs);
+  }
+  $("ev").addEventListener("change", evTable); evTable();
+
+  $("q-n").textContent = "2020 年起 " + S.meta.n_main + " 次，" + S.meta.n_main_added + " 檔次";
+  $("q-early").textContent = "2008–2019 年 " + S.meta.n_early + " 次";
+
+  function draw() { fig1($("c1")); fig2($("c2")); dots($("c3"), g3, "兩個時期的平均和信賴區間，數字在下面的表。"); fig4($("c4")); }
+  draw();
+  var width = $("c1").clientWidth;
+  window.addEventListener("resize", function () { if ($("c1").clientWidth !== width) { width = $("c1").clientWidth; draw(); } });
+})();
+</script>
+</body>
+</html>

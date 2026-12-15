@@ -36,6 +36,13 @@ def test_placebo_pool_uses_only_windows_on_allowed_days():
     assert es.placebo_pool(ar, ["a"], 2, ok).tolist() == [1, 3, 5, 7, 13, 15, 17]
 
 
+def test_ttest_interval_excludes_zero_exactly_when_p_below_005():
+    rng = np.random.default_rng(4)
+    for _ in range(200):
+        r = es.ttest(rng.normal(0.01, 0.03, 13))
+        assert (r["p"] < 0.05) == (r["ci_low"] > 0 or r["ci_high"] < 0)
+
+
 def test_ttest_false_positive_rate_near_five_percent():
     rng = np.random.default_rng(1)
     hits = np.mean([es.ttest(rng.normal(0, 0.03, 13))["p"] < 0.05 for _ in range(2000)])
