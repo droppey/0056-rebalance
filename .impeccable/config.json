@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-15T05:42:35.217Z",
+        "reason": "Claude: the 樣本 grid in the masthead only has rules above and below, like a statistics table (same as published 1-1/1-3); the first column sits on the open left edge on purpose, and the cells next to the vertical rules have 0.75rem of padding"
+      }
+    ]
+  }
+}
