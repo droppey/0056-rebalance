@@ -46,3 +46,8 @@ def test_headline_font_covers_headline():
     assert (fonts / "headline.woff2").exists()
     covered = (fonts / "headline-chars.txt").read_text(encoding="utf-8")
     assert set(_headline()) <= set(covered), "rerun tools/headline_font.py after changing the headline"
+
+
+def test_site_links_paper():
+    assert 'href="0056-rebalance.pdf"' in HTML
+    assert (ROOT / "site" / "0056-rebalance.pdf").stat().st_size > 50_000

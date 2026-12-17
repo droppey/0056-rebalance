@@ -32,13 +32,23 @@
 
 資料截至 2026-11-30。原始資料不放進 repo（轉載授權不明）：`run.py` 會下載並快取在 `data/raw/`。FinMind 免金鑰每小時大約 300 次，第一次跑要下載約 300 份，中途被擋（HTTP 402）的話，等一小時再跑一次；已經下載的會留在快取。
 
+## 論文
+
+英文 working paper：[`site/0056-rebalance.pdf`](site/0056-rebalance.pdf)（[線上版](https://droppey.github.io/0056-rebalance/0056-rebalance.pdf)）。內容和網站是同一份結果，另外加上文獻、方法細節和逐次事件表。
+
+論文裡的數字全部從 `results/results.json` 讀進來（`run.py` 寫網站資料時同時寫出這份檔案），結論句旁邊有檢查，結果改變時編譯會失敗。只重編 PDF：
+
+```bash
+uv run python run.py paper
+```
+
 ## 怎麼跑
 
 需要 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
 uv sync                  # 安裝套件
-uv run python run.py     # 抓資料、算結果，寫出 site/data.js
+uv run python run.py     # 抓資料、算結果，寫出 site/data.js、results/results.json、論文的圖和 PDF
 uv run pytest            # 不連網的測試
 uv run pytest -m live    # 連網的對帳測試
 ```
@@ -53,6 +63,8 @@ uv run --no-project --with fonttools --with brotli python tools/headline_font.py
 
 - `study/`：下載與快取、事件表、含息報酬、事件研究與檢定、元大持股
 - `run.py`：跑完整個研究
+- `paper/`：論文原稿（Typst）、參考文獻和圖；PDF 輸出到 `site/`
+- `results/results.json`：論文讀的結果
 - `site/`：結果網站，單一 HTML 加手寫 SVG 圖表，不連外部資源
 - `tests/`：測試
 - `tools/headline_font.py`：產生結論用的字型子集
