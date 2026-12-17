@@ -1,10 +1,14 @@
-"""Run the whole study: events.csv → returns → event study → site/data.js."""
+"""Run the whole study: events.csv → returns → event study → site/data.js → paper (`run.py paper`: only the PDF)."""
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+import typst
 
 from study import eventstudy as es
 from study import events, export, holdings, prices
-from study.config import BUY_DONE, DATA_END, EVENTS_CSV, OTHER_ETF_DAYS, POST_HI, PRE, ROOT, TRANSITION
+from study.config import BUY_DONE, DATA_END, EVENTS_CSV, PAPER, PDF, PDF_TIMESTAMP, RESULTS_JSON, OTHER_ETF_DAYS, POST_HI, PRE, ROOT, TRANSITION
 
 OUT = ROOT / "site" / "data.js"
 SIDES = ("added", "removed")
@@ -118,7 +122,9 @@ def main() -> None:
                                          if not (np.isnan(r["car"]) or np.isnan(r["pressure"]))]},
         "names": names, "events": event_rows,
     }
-    export.write_data_js(export.clean(payload), OUT)
+    clean = export.clean(payload)
+    export.write_data_js(clean, OUT)
+    export.write_json(clean, RESULTS_JSON)
 
     for s in SAMPLES:
         for side in SIDES:
@@ -130,5 +136,14 @@ def main() -> None:
     print(f"wrote {OUT.relative_to(ROOT).as_posix()}")
 
 
+def paper(output: Path = PDF) -> None:
+    # Typst's bundled fonts only and a fixed timestamp, so the same results give the same PDF bytes anywhere.
+    typst.compile(str(PAPER / "main.typ"), output=str(output), root=str(ROOT),
+                  timestamp=PDF_TIMESTAMP, ignore_system_fonts=True)
+    print(f"wrote {output.relative_to(ROOT).as_posix() if output.is_relative_to(ROOT) else output}")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] != ["paper"]:
+        main()
+    paper()

@@ -18,3 +18,8 @@ EXCLUDE_AROUND = 30   # placebo windows stay this many trading days away from ev
 OTHER_ETF_DAYS = 10   # robustness: drop stocks another ETF adds within this many trading days of C
 N_PLACEBO = 1000
 SEED = 20261215
+
+PAPER = ROOT / "paper"
+RESULTS_JSON = ROOT / "results" / "results.json"
+PDF = ROOT / "site" / "0056-rebalance.pdf"
+PDF_TIMESTAMP = 1797465600    # 2026-12-17 00:00 UTC, so the PDF bytes do not change between runs
