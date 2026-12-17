@@ -67,3 +67,25 @@ def test_headline_verdicts_match_results():
                     "after_sig": sig(s["main"]["added"]["after"]),
                     "early_gap_sig": sig(s["early"]["added"]["gap"])}
     assert meta["gap_sig"] is False and meta["early_gap_sig"] is True   # the published site's wording
+
+
+def test_committed_pdf_and_figures_are_fresh(tmp_path):
+    """The PDF and figures in the repo are what the current code and results build; rerun run.py if this fails."""
+    from study import figures
+    from study.config import PDF
+    figures.draw_all(json.loads(RESULTS_JSON.read_text(encoding="utf-8")), tmp_path)
+    for f in tmp_path.glob("*.svg"):
+        assert f.read_bytes() == (PAPER / f.name).read_bytes(), f.name
+    out = tmp_path / "paper.pdf"
+    run.paper(out)
+    assert out.read_bytes() == PDF.read_bytes(), "site PDF is stale"
+
+
+def test_no_typst_punctuation_traps():
+    """Markup that Typst renders wrongly: a semicolon right after #expr ends the expression and vanishes,
+    and an apostrophe after a digit or a closing parenthesis comes out as a prime or an opening quote."""
+    text = MAIN.read_text(encoding="utf-8")
+    for pattern, what in ((r"#[\w.\-]+(\([^()\n]*\))?;\s", "write \\; after #expr"),
+                          (r"\d'", "use ’ after a digit"), (r"\)'", "use ’ after a parenthesis")):
+        hits = [m.group(0) for m in re.finditer(pattern, text)]
+        assert not hits, f"{what}: {hits}"

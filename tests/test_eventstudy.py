@@ -64,3 +64,30 @@ def test_cluster_ols_recovers_slope_and_matches_ols_point_estimate():
     r = es.cluster_ols(y, x, g)
     assert r["b"] == pytest.approx(np.polyfit(x, y, 1)[0])
     assert r["p"] < 0.01 and r["clusters"] == 13
+
+
+def test_placebo_pool_skips_windows_before_a_stock_listed():
+    ar = pd.DataFrame({"a": np.ones(6), "b": [nan, nan, nan, 1.0, 1.0, 1.0]})
+    assert es.placebo_pool(ar, ["a", "b"], 2, np.ones(6, bool)).tolist() == [2, 2]  # no partial baskets
+
+
+def test_placebo_is_centred_on_the_draws():
+    """Stocks that beat the market every day: a real mean equal to their usual drift is no event effect."""
+    rng = np.random.default_rng(5)
+    pools = [rng.normal(0.02, 0.01, 500) for _ in range(13)]
+    assert es.placebo_p([0.02] * 13, pools) > 0.5
+    assert es.placebo_p([0.04] * 13, pools) < 0.01
+
+
+def test_placebo_without_any_complete_window_is_nan():
+    assert np.isnan(es.placebo_p([0.01], [np.array([])]))
+
+
+def test_figure_paths_never_reach_day_c_on_the_left():
+    import run
+    ar = pd.DataFrame({"s": np.full(120, 0.001)})
+    ev = pd.DataFrame({"main": [True, True], "added": [["s"], ["s"]], "removed": [[], []],
+                       "ia": [10, 50], "ic": [19, 62]})
+    p = run.paths(ar, ev, "added")
+    assert p["a_offsets"][-1] == 8 and p["c_offsets"][0] == -1  # shortest gap is 9 days: A+9 is that event's C
+    assert len(p["a"]) == len(p["a_offsets"]) and len(p["c"]) == len(p["c_offsets"])

@@ -8,7 +8,8 @@ import typst
 
 from study import eventstudy as es
 from study import events, export, figures, holdings, prices
-from study.config import BUY_DONE, DATA_END, EVENTS_CSV, PAPER, PDF, PDF_TIMESTAMP, RESULTS_JSON, OTHER_ETF_DAYS, POST_HI, PRE, ROOT, TRANSITION
+from study.config import (BUY_DONE, DATA_END, EVENTS_CSV, OTHER_ETF_DAYS, PAPER, PDF, PDF_TIMESTAMP, POST_HI, PRE,
+                          RESULTS_JSON, ROOT, SEED, TRANSITION)
 
 OUT = ROOT / "site" / "data.js"
 SIDES = ("added", "removed")
@@ -20,9 +21,17 @@ def sample(ev: pd.DataFrame, name: str) -> pd.DataFrame:
     return ev[ev.main] if name == "main" else ev[~ev.main]
 
 
+def era(ok: np.ndarray, ev: pd.DataFrame) -> np.ndarray:
+    """ok, limited to the span of the sample's own event windows: placebo windows come from the same years."""
+    k = np.arange(len(ok))
+    return ok & (k >= ev.ia.min() - PRE) & (k <= ev.ic.max() + POST_HI)
+
+
 def tests(ar, ev, ok) -> dict:
     out = {}
+    seed = SEED
     for s in SAMPLES:
+        span = era(ok, sample(ev, s))
         for side in SIDES:
             sub = sample(ev, s)
             sub = sub[sub[side].map(len) > 0]
@@ -31,8 +40,9 @@ def tests(ar, ev, ok) -> dict:
                 for e in sub.itertuples():
                     i0, i1 = f(e)
                     vals.append(es.event_car(ar, i0, i1, getattr(e, side)))
-                    pools.append(es.placebo_pool(ar, getattr(e, side), i1 - i0 + 1, ok))
-                out.setdefault(s, {}).setdefault(side, {})[w] = es.ttest(vals) | {"placebo_p": es.placebo_p(vals, pools)}
+                    pools.append(es.placebo_pool(ar, getattr(e, side), i1 - i0 + 1, span))
+                seed += 1  # every test its own draws
+                out.setdefault(s, {}).setdefault(side, {})[w] = es.ttest(vals) | {"placebo_p": es.placebo_p(vals, pools, seed=seed)}
     return out
 
 
@@ -55,16 +65,16 @@ def robust(ar, ev, other) -> dict:
 
 def paths(ar, ev, side) -> dict:
     sub = ev[ev.main & (ev[side].map(len) > 0)]
-    k = int((sub.ic - sub.ia).min())
+    k = int((sub.ic - sub.ia).min()) - 1  # the left panel stops at C−1 of the shortest gap, never reaching any C
     seg_a, seg_c = [], []
     for e in sub.itertuples():
         start = e.ia - PRE
         full = es.stock_cars(ar, start, e.ic + POST_HI, getattr(e, side)).index.tolist()
         cum = ar.iloc[start:e.ic + POST_HI + 1][full].cumsum().mean(axis=1).to_numpy()
         seg_a.append(cum[:PRE + k + 1])
-        seg_c.append(cum[e.ic - start:])
+        seg_c.append(cum[e.ic - 1 - start:])  # from C−1, so the buying window's first move shows
     return {"a_offsets": list(range(-PRE, k + 1)), "a": np.mean(seg_a, axis=0).tolist(),
-            "c_offsets": list(range(0, POST_HI + 1)), "c": np.mean(seg_c, axis=0).tolist()}
+            "c_offsets": list(range(-1, POST_HI + 1)), "c": np.mean(seg_c, axis=0).tolist()}
 
 
 def pressure(ar, ev, days, closes, turnover) -> tuple[dict, list[dict]]:
@@ -93,7 +103,7 @@ def main() -> None:
     ok = es.allowed_days(len(days), ev.ic)
     price_rows = {i: prices.net.finmind("TaiwanStockPrice", i, prices.DATA_START, DATA_END) for i in ids}
     closes, turnover = prices.closes_frame(price_rows, days), prices.turnover_frame(ids, days)
-    names = rows.drop_duplicates("stock_id").set_index("stock_id").stock_name.to_dict()
+    names = rows.drop_duplicates("stock_id", keep="last").set_index("stock_id").stock_name.to_dict()  # current name
 
     summary = tests(ar, ev, ok)
     press, press_rows = pressure(ar, ev, days, closes, turnover)

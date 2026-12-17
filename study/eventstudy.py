@@ -53,21 +53,33 @@ def allowed_days(n_days: int, change_positions) -> np.ndarray:
 
 
 def placebo_pool(ar: pd.DataFrame, stocks: list[str], length: int, ok: np.ndarray) -> np.ndarray:
-    """The group's mean CAR for every window of `length` days that lies entirely on allowed days."""
+    """The group's mean CAR for every window of `length` days that lies entirely on allowed days.
+
+    Only windows in which every stock of the group traded count, so a newly listed stock never leaves a partial basket.
+    """
     x = ar[[s for s in stocks if s in ar.columns]]
     sums = x.rolling(length).sum()  # a NaN anywhere in the window makes that stock's sum NaN
-    means = sums.mean(axis=1).to_numpy()  # windows where some stocks are unlisted use the rest
+    means = sums.mean(axis=1, skipna=False).to_numpy()
     win_ok = pd.Series(ok).rolling(length).min().fillna(0).astype(bool).to_numpy()
     vals = means[win_ok]
     return vals[~np.isnan(vals)]
 
 
 def placebo_p(real_values, pools: list[np.ndarray], n_iter: int = N_PLACEBO, seed: int = SEED) -> float:
-    """Two-sided: how often one random window per event gives a mean at least as far from 0 as the real one."""
-    real = np.nanmean(np.asarray(real_values, float))
+    """Two-sided: how often one random window per event gives a mean at least as far from the placebo mean as the real one.
+
+    Centred on the placebo mean, so stocks that drift up at any time do not count as an event effect.
+    Events whose pool is empty (no complete window of their stocks) are left out of the real mean too.
+    """
+    keep = [k for k, p in enumerate(pools) if len(p)]
+    if not keep:
+        return float("nan")
+    real = np.nanmean(np.asarray(real_values, float)[keep])
+    pools = [pools[k] for k in keep]
     rng = np.random.default_rng(seed)
     sims = np.array([np.mean([p[rng.integers(len(p))] for p in pools]) for _ in range(n_iter)])
-    return (1 + int((np.abs(sims) >= abs(real)).sum())) / (1 + n_iter)
+    centre = sims.mean()
+    return (1 + int((np.abs(sims - centre) >= abs(real - centre)).sum())) / (1 + n_iter)
 
 
 def cluster_ols(y, x, groups) -> dict:
