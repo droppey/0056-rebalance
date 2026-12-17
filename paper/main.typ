@@ -44,6 +44,8 @@
 
 // the prose below says these things; stop the build if the results ever disagree
 #assert(M.gap.n == r.meta.n_main and E.gap.n == r.meta.n_early)
+#assert(M.gap.n == 13)  // the prose spells it out as "thirteen"
+#assert(year(r.events.filter(e => not e.main).first().c) == "2008" and year(r.events.filter(e => not e.main).last().c) == "2019")
 #assert(M.gap.mean > 0 and not sig(M.gap) and M.gap.p > 0.05 and M.gap.placebo_p < 0.05)
 #assert(M.after.mean < 0 and not sig(M.after) and M.after.p > 0.05 and M.after.placebo_p < 0.05)
 #assert(("pre", "a0", "transition").all(w => not sig(M.at(w)) and M.at(w).p > 0.05 and M.at(w).placebo_p > 0.05))
@@ -116,9 +118,9 @@ The gap return is #pc(M.gap.mean) (95 percent interval #ci(M.gap)), and in the t
 
 = Data
 
-*Rebalances.* Every index change from January 2008 to June 2026 comes from the technical notices of Taiwan Index Plus Corporation, which maintains the index. For each change I record day A, the announcement date, and day C, the last trading day on the old list. Each list was checked against Yuanta's published holdings. There are #added-ev.len() rebalances that add at least one stock: #M.gap.n from #r.meta.first_main to #r.meta.last_main (the main sample, #r.meta.n_main_added stock-events) and #E.gap.n from 2008 to 2019 (the comparison sample, #n-early-stocks stock-events). The main sample starts in 2020 because from then on every change used a five-day transition and the fund was large. In the main sample, A and C are #calc.min(..gaps) to #calc.max(..gaps) trading days apart.
+*Rebalances.* Every index change from January 2008 to June 2026 comes from the technical notices of Taiwan Index Plus Corporation, which maintains the index. For each change I record day A, the announcement date, and day C, the last trading day on the old list. Each list was checked against Yuanta's published holdings where those are available. There are #added-ev.len() rebalances that add at least one stock: #M.gap.n from #r.meta.first_main to #r.meta.last_main (the main sample, #r.meta.n_main_added stock-events) and #E.gap.n from 2008 to 2019 (the comparison sample, #n-early-stocks stock-events). The main sample starts in 2020 because from then on every change used a five-day transition and the fund was large. In the main sample, A and C are #calc.min(..gaps) to #calc.max(..gaps) trading days apart.
 
-*Returns.* Daily closing prices, turnover and ex-dividend prices come from FinMind. Returns include dividends: on an ex-date the return is measured from the ex-dividend reference price, not the previous close. High-dividend stocks often go ex-dividend in June and July, close to the rebalances, so this matters. The market return is the TAIEX total-return index, with the price index on the few early days the total-return series does not cover.
+*Returns.* Daily closing prices, turnover and ex-dividend prices come from FinMind. Returns include dividends: on an ex-date the return is measured from the ex-dividend reference price, not the previous close. High-dividend stocks often go ex-dividend in June and July, close to the rebalances, so this matters. The market return is the TAIEX total-return index.
 
 *Holdings.* Yuanta's daily creation-and-redemption files give the fund's holdings in shares. The number of shares bought in a rebalance is the holding at C+7 minus the holding at C−1; since December 2024 the buying has run past C+5.
 
@@ -128,11 +130,11 @@ The abnormal return of a stock is its return minus the market return. Its CAR ov
 
 The five windows, in trading days, are: before (A−5 to A−1), day A, the gap (A+1 to C−1), buying (C to C+4) and after (C+5 to C+24). The announcement comes after the close, so day A should show no reaction. The gap is the main window; the others are secondary.
 
-Each window gets two tests. The _t_-test asks whether the mean CAR across rebalances is zero. The placebo test keeps the same stocks and window length but moves each rebalance's window to a random date more than thirty trading days from every index change. It draws one such window per rebalance, averages them, and repeats this 1,000 times; the two-sided _p_-value is the share of draws at least as far from zero as the actual mean. The placebo test answers a different worry: that high-dividend stocks chosen by this index tend to beat the market at any time. A result counts as significant only if both _p_-values are below 0.05.
+Each window gets two tests. The _t_-test asks whether the mean CAR across rebalances is zero. The placebo test keeps the same stocks and window length but moves each rebalance's window to a random date more than thirty trading days from every index change. It draws one such window per rebalance, averages them, and repeats this 1,000 times; the two-sided _p_-value is the share of draws at least as far from zero as the actual mean. The placebo test answers a different worry: that high-dividend stocks chosen by this index tend to beat the market at any time. A result counts as significant only if both _p_-values are below 0.05. The two tests can disagree. Random windows on ordinary days vary less than windows around rebalances, so the placebo test can reject a mean that the _t_-test, which uses the dispersion across the actual rebalances, does not; requiring both guards against that.
 
 To ask whether larger purchases move prices more, I define each added stock's buying pressure as the shares the fund bought times the price at C, divided by the stock's average daily turnover in the twenty trading days before A. I regress the stock's CAR from A+1 to C+4 on its buying pressure, with standard errors clustered by rebalance.
 
-These choices were fixed in a design document committed before any return was computed (commit 56e8433 in the project's version history). One change followed. The holdings data showed that the fund already holds about a fifth of the new stocks at C's close, so C is the first day of buying, not the last day of the gap, and every window was moved one trading day earlier. That change is in commit 21c1f82, which also added the analysis code, so the version history cannot show that it was made before any return was seen. I state that it was.
+These choices were fixed in a design document committed before any return was computed (commit 56e8433 in the project's version history). Two changes followed. The holdings data showed that the fund already holds about a fifth of the new stocks at C's close, so C is the first day of buying, not the last day of the gap, and every window was moved one trading day earlier. The same data showed that since December 2024 the buying runs past C+5, so the purchase is measured with holdings at C+7 instead of C+5. Both changes are in commit 21c1f82, which also added the analysis code, so the version history cannot show that they were made before any return was seen. I state that they were.
 
 The design document also noted what the main test can detect. With thirteen rebalances, a mean CAR has an 80 percent chance of detection only if it is about 0.85 standard deviations of the rebalance CARs. At the observed dispersion that is #pc(mde), larger than the gap return actually found.
 
@@ -166,7 +168,7 @@ The design document also noted what the main test can detect. With thirteen reba
 
 In the gap, the main sample's mean is #pc(M.gap.mean) (#pp(M.gap)). The placebo test rejects: random windows of the same stocks almost never average this much. The _t_-test does not, because the thirteen rebalances differ widely, from #pc(calc.min(..main-ev.map(e => e.added.gap))) to #pc(calc.max(..main-ev.map(e => e.added.gap))). The after window is a mirror image: #pc(M.after.mean) (#pp(M.after)). By the rule set in advance, neither is significant. No other window comes close in the main sample.
 
-The comparison sample is smaller in size and more uniform. Added stocks gained #pc(E.gap.mean) in the gap (#pp(E.gap)) and lost #pc(calc.abs(E.after.mean)) afterwards (#pp(E.after)); both pass. Before the announcement and during the buying window one test rejects and the other does not, so neither counts. @fig-windows compares the two samples window by window. The recent rise and reversal are larger, but their intervals are wide enough to include the earlier values and zero.
+The comparison sample shows smaller and more uniform moves. Added stocks gained #pc(E.gap.mean) in the gap (#pp(E.gap)) and lost #pc(calc.abs(E.after.mean)) afterwards (#pp(E.after)); both pass. Before the announcement and during the buying window one test rejects and the other does not, so neither counts. @fig-windows compares the two samples window by window. The recent rise and reversal are larger, but their intervals are wide enough to include the earlier values and zero.
 
 #figure(
   image("fig2_windows.svg", width: 100%),
@@ -175,9 +177,9 @@ The comparison sample is smaller in size and more uniform. Added stocks gained #
 
 == Removed stocks and buying pressure
 
-Removed stocks show nothing in the main sample: no window is significant, and the gap mean is #pc(MR.gap.mean) over #MR.gap.n rebalances. In the comparison sample removed stocks fell #pc(calc.abs(ER.gap.mean)) in the gap (#pp(ER.gap)), the only significant window on that side. Additions move prices more than deletions here, an asymmetry #citet(<chen2004>) also report for the S&P 500; this paper cannot say why.
+Removed stocks show nothing in the main sample: no window is significant, and the gap mean is #pc(MR.gap.mean) over #MR.gap.n rebalances. In the comparison sample removed stocks fell #pc(calc.abs(ER.gap.mean)) in the gap (#pp(ER.gap)), the only significant window on that side. #citet(<chen2004>) find for the S&P 500 that additions gain permanently while deletions do not lose permanently; with windows of at most a month, this paper cannot speak to permanence.
 
-Buying pressure does not explain which stocks rose (@fig-pressure). The slope is #fmt(100 * PR.b, d: 2) percentage points of CAR per day of turnover bought (clustered _p_ #pe(PR.p), #PR.n stocks in #PR.clusters rebalances; #nw(PR.dropped) stock lacks holdings data). Stocks the fund bought in large amounts relative to their turnover did not rise more than stocks it barely moved. With #PR.clusters clusters the test has little power, but it gives no support to the simplest price-pressure story.
+Buying pressure does not explain which stocks rose (@fig-pressure). The slope is #fmt(100 * PR.b, d: 2) percentage points of CAR per day of turnover bought (clustered _p_ #pe(PR.p), #PR.n stocks in #PR.clusters rebalances; #nw(PR.dropped) stock has no prices during a trading halt in the window). Stocks the fund bought in large amounts relative to their turnover did not rise more than stocks it barely moved. With #PR.clusters clusters the test has little power, but it gives no support to the simplest price-pressure story.
 
 #figure(
   image("fig3_pressure.svg", width: 100%),
