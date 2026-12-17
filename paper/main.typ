@@ -150,7 +150,7 @@ The design document also noted what the main test can detect. With thirteen reba
 ) <fig-path>
 
 #figure(
-  table(
+  block(width: 100%)[#table(
     columns: (auto, 1fr, 1fr, 1fr, 1fr, 1fr, 1fr),
     align: (left, right, right, right, right, right, right),
     rule(0.8pt),
@@ -161,10 +161,10 @@ The design document also noted what the main test can detect. With thirteen reba
     ..windows.map(w => (wname.at(w), spc(M.at(w).mean), fmt(M.at(w).p, d: 3), fmt(M.at(w).placebo_p, d: 3),
       spc(E.at(w).mean), fmt(E.at(w).p, d: 3), fmt(E.at(w).placebo_p, d: 3))).flatten(),
     rule(0.8pt),
-  ),
+  )
+  #note[Each observation is one rebalance: the equal-weighted mean CAR of the stocks it added. The _t_-test is two-sided; the placebo _p_-value is from 1,000 draws of random windows away from index changes. A window counts as significant only if both _p_-values are below 0.05.]],
   caption: [Mean event CAR of added stocks by window.],
 ) <tab-main>
-#note[Each observation is one rebalance: the equal-weighted mean CAR of the stocks it added. The _t_-test is two-sided; the placebo _p_-value is from 1,000 draws of random windows away from index changes. A window counts as significant only if both _p_-values are below 0.05.]
 
 In the gap, the main sample's mean is #pc(M.gap.mean) (#pp(M.gap)). The placebo test rejects: random windows of the same stocks almost never average this much. The _t_-test does not, because the thirteen rebalances differ widely, from #pc(calc.min(..main-ev.map(e => e.added.gap))) to #pc(calc.max(..main-ev.map(e => e.added.gap))). The after window is a mirror image: #pc(M.after.mean) (#pp(M.after)). By the rule set in advance, neither is significant. No other window comes close in the main sample.
 
