@@ -7,7 +7,7 @@ import pandas as pd
 import typst
 
 from study import eventstudy as es
-from study import events, export, holdings, prices
+from study import events, export, figures, holdings, prices
 from study.config import BUY_DONE, DATA_END, EVENTS_CSV, PAPER, PDF, PDF_TIMESTAMP, RESULTS_JSON, OTHER_ETF_DAYS, POST_HI, PRE, ROOT, TRANSITION
 
 OUT = ROOT / "site" / "data.js"
@@ -125,6 +125,7 @@ def main() -> None:
     clean = export.clean(payload)
     export.write_data_js(clean, OUT)
     export.write_json(clean, RESULTS_JSON)
+    figures.draw_all(clean, PAPER)
 
     for s in SAMPLES:
         for side in SIDES:
