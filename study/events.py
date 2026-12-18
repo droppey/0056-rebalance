@@ -21,7 +21,10 @@ def change_day(row, days: pd.DatetimeIndex) -> int:
     Missing C means the trading day before the effective date."""
     if isinstance(row.change_after_close, str):
         return _prev_day(days, row.change_after_close)
-    return int(days.searchsorted(pd.Timestamp(row.effective_date))) - 1
+    k = int(days.searchsorted(pd.Timestamp(row.effective_date))) - 1
+    if k < 0:
+        raise ValueError(f"{row.effective_date} is before the data")
+    return k
 
 
 def build_events(rows: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DataFrame:

@@ -39,8 +39,9 @@ def tests(ar, ev, ok) -> dict:
                 vals, pools = [], []
                 for e in sub.itertuples():
                     i0, i1 = f(e)
-                    vals.append(es.event_car(ar, i0, i1, getattr(e, side)))
-                    pools.append(es.placebo_pool(ar, getattr(e, side), i1 - i0 + 1, span))
+                    cars = es.stock_cars(ar, i0, i1, getattr(e, side))
+                    vals.append(float(cars.mean()) if len(cars) else float("nan"))
+                    pools.append(es.placebo_pool(ar, cars.index.tolist(), i1 - i0 + 1, span) if len(cars) else np.array([]))
                 seed += 1  # every test its own draws
                 out.setdefault(s, {}).setdefault(side, {})[w] = es.ttest(vals) | {"placebo_p": es.placebo_p(vals, pools, seed=seed)}
     return out

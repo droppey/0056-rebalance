@@ -69,12 +69,13 @@ def placebo_p(real_values, pools: list[np.ndarray], n_iter: int = N_PLACEBO, see
     """Two-sided: how often one random window per event gives a mean at least as far from the placebo mean as the real one.
 
     Centred on the placebo mean, so stocks that drift up at any time do not count as an event effect.
-    Events whose pool is empty (no complete window of their stocks) are left out of the real mean too.
+    Events with a missing real CAR or an empty pool (no complete window of their stocks) are left out of both sides.
     """
-    keep = [k for k, p in enumerate(pools) if len(p)]
+    real_arr = np.asarray(real_values, float)
+    keep = [k for k, p in enumerate(pools) if len(p) and not np.isnan(real_arr[k])]
     if not keep:
         return float("nan")
-    real = np.nanmean(np.asarray(real_values, float)[keep])
+    real = float(real_arr[keep].mean())
     pools = [pools[k] for k in keep]
     rng = np.random.default_rng(seed)
     sims = np.array([np.mean([p[rng.integers(len(p))] for p in pools]) for _ in range(n_iter)])

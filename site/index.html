@@ -203,7 +203,6 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
 .pick select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tip[hidden] { display: none; }
 @media (max-width: 560px) {
-  #ttests th:nth-child(5), #ttests td:nth-child(5) { display: none; }
   #ttests td .p { white-space: normal; }
   #ttests thead th:nth-child(2) { min-width: 4.6rem; }
   #ttests td:last-child { white-space: nowrap; }
@@ -258,7 +257,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
       <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">圖 1</span>被納入、被剔除的股票，相對大盤的累積報酬</span><span class="unit">單位：%</span></figcaption>
       <ul class="legend"><li><span class="key k-a"></span>被納入</li><li><span class="key k-b dashed"></span>被剔除</li></ul>
       <div class="chart" id="c1"></div>
-      <p class="source">資料來源：臺灣指數公司、FinMind、元大投信；作者計算。2020 年起的換股，每次先把該次的股票平均，再把各次平均。從公告前 5 個交易日開始累積。每次公告到換股的天數不同（大多是 10 天），所以左半邊以公告日對齊，右半邊以換股日對齊。</p>
+      <p class="source">資料來源：臺灣指數公司、FinMind、元大投信；作者計算。2020 年起的換股，每次先把該次的股票平均，再把各次平均。從公告前 5 個交易日開始累積。每次公告到換股的天數不同（大多是 10 天），所以左半邊以公告日對齊，右半邊以換股日對齊。個股必須在 A−5 到 C+24 每天都有資料才納入，期間停止交易的股票會排除，因此路徑與表 1 的各段平均可能略有差異。</p>
       <p class="summary" id="s1"></p>
       <details class="tableview"><summary>看圖 1 的數字</summary><div class="table-scroll" id="t1"></div></details>
     </figure>
@@ -272,6 +271,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
       <div class="chart" id="c2"></div>
       <p class="source">資料來源同圖 1。日期是換股日。每一點是該次所有被納入股票的平均，相對大盤。虛線是 13 次空檔的平均。</p>
       <p class="summary" id="s2"></p>
+      <details class="tableview"><summary>看圖 2 的數字</summary><div class="table-scroll" id="t2"></div></details>
     </figure>
   </section>
 
@@ -293,7 +293,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
     <figure class="exhibit" id="fig4">
       <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">圖 4</span>買盤壓力和公告後到買完的漲幅</span><span class="unit">單位：%、天</span></figcaption>
       <div class="chart" id="c4"></div>
-      <p class="source">資料來源同圖 1。橫軸是對數刻度：0056 買進的金額，等於這檔股票公告前 20 個交易日平均幾天的成交金額。縱軸是公告隔天到買進期結束、相對大盤的累積報酬。虛線是迴歸線。</p>
+      <p class="source">資料來源同圖 1。橫軸採對數刻度：0056 買進的金額，等於這檔股票公告前 20 個交易日平均幾天的成交金額。縱軸是公告隔天到買進期結束、相對大盤的累積報酬。虛線是線性迴歸線，因橫軸為對數刻度而向右略微彎曲。</p>
       <p class="summary" id="s4"></p>
     </figure>
   </section>
@@ -479,12 +479,19 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
                    Math.max.apply(null, rows.map(function (r) { return r.ci_high; })), wide ? 6 : 4);
     var lo = ts[0], hi = ts[ts.length - 1];
     function X(v) { return m.l + (v - lo) / (hi - lo) * pw; }
-    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": label }, host);
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0", "aria-label": label }, host);
     ts.forEach(function (t) {
       sv("line", { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, "class": Math.abs(t) < 1e-12 ? "day0" : "grid" }, svg);
       stext(svg, X(t), H - 8, num(t * 100, 1, true), "tick", "middle");
     });
-    var tip = tooltip(host);
+    var tip = tooltip(host), at = 0;
+    function show(k) {
+      if (!rows.length) return;
+      at = Math.max(0, Math.min(rows.length - 1, k));
+      var r = rows[at], y = m.t + RH * (at + .5);
+      tip.show(X(r.mean), y + 12, r.name + "（" + r.sub.split("，")[0] + "）", [{ value: pct(r.mean), name: "平均" },
+        { value: pct(r.ci_low), name: "區間下限" }, { value: pct(r.ci_high), name: "區間上限" }, { value: r.n, name: "筆" }]);
+    }
     rows.forEach(function (r, i) {
       var y = m.t + RH * (i + .5);
       stext(svg, 0, y - 2, r.name, "end-name"); stext(svg, 0, y + 14, r.sub, "tick");
@@ -492,11 +499,17 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
       sv("circle", { cx: X(r.mean), cy: y, r: 6, "class": "dot d-a" }, svg);
       stext(svg, W, y + 4, pct(r.mean), "end-val", "end");
       var hit = sv("rect", { x: 0, y: y - RH / 2, width: W, height: RH, "class": "hit" }, svg);
-      hit.addEventListener("pointermove", function () {
-        tip.show(X(r.mean), y + 12, r.name, [{ value: pct(r.mean), name: "平均" },
-          { value: pct(r.ci_low), name: "區間下限" }, { value: pct(r.ci_high), name: "區間上限" }, { value: r.n, name: "筆" }]);
-      });
-      hit.addEventListener("pointerleave", tip.hide);
+      hit.addEventListener("pointermove", function () { show(i); });
+      hit.addEventListener("pointerdown", function () { show(i); });
+    });
+    svg.addEventListener("pointerleave", tip.hide);
+    svg.addEventListener("blur", tip.hide);
+    svg.addEventListener("focus", function () { if (svg.matches(":focus-visible")) show(at); });
+    svg.addEventListener("keydown", function (e) {
+      var step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (e.key === "Escape") return tip.hide();
+      if (!step) return;
+      e.preventDefault(); show(at + step);
     });
   }
   var WIN = [["pre", "公告前 5 天", "A−5 到 A−1"], ["a0", "公告當天", "A"], ["gap", "空檔", "A+1 到 C−1"],
@@ -510,20 +523,22 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
     host.textContent = "";
     var P = S.paths, W = Math.max(280, host.clientWidth), wide = W >= 520, H = 280;
     var m = { l: 44, r: wide ? 86 : 46, t: 30, b: 30 }, gap = 18, pw = W - m.l - m.r - gap;
-    var na = P.added.a.length, nc = P.added.c.length, wa = pw * na / (na + nc), wc = pw - wa;
+    var aOff = P.added.a_offsets.length >= P.removed.a_offsets.length ? P.added.a_offsets : P.removed.a_offsets;
+    var cOff = P.added.c_offsets.length >= P.removed.c_offsets.length ? P.added.c_offsets : P.removed.c_offsets;
+    var na = aOff.length, nc = cOff.length, wa = pw * na / (na + nc), wc = pw - wa;
     var all = [].concat(P.added.a, P.added.c, P.removed.a, P.removed.c, [0]);
     var ts = ticks(Math.min.apply(null, all), Math.max.apply(null, all), 5), lo = ts[0], hi = ts[ts.length - 1];
     function Y(v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); }
     function XA(i) { return m.l + (i + .5) * wa / na; }
     function XC(i) { return m.l + wa + gap + (i + .5) * wc / nc; }
     var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0",
-      "aria-label": "被納入的股票從公告前 5 天到換股後 24 天的平均累積報酬，數字在下面的表。" }, host);
+      "aria-label": "被納入和被剔除的股票從公告前 5 天到換股後 24 天的平均累積報酬，數字在下面的表。" }, host);
     sv("rect", { x: 0, y: 0, width: W, height: H, "class": "hit" }, svg);
-    var gapEnd = P.added.a_offsets.length - 1;
-    sv("rect", { x: XA(P.added.a_offsets.indexOf(1)) - wa / na / 2, y: m.t, width: (gapEnd - P.added.a_offsets.indexOf(1) + 1) * wa / na, height: H - m.t - m.b, "class": "band" }, svg);
-    var c0 = P.added.c_offsets.indexOf(0);  // 右邊從 C−1 開始，C 當天的漲跌才看得到
+    var gapStart = aOff.indexOf(1), gapEnd = aOff.length - 1;
+    sv("rect", { x: XA(gapStart) - wa / na / 2, y: m.t, width: (gapEnd - gapStart + 1) * wa / na, height: H - m.t - m.b, "class": "band" }, svg);
+    var c0 = cOff.indexOf(0);  // 右邊從 C−1 開始，C 當天的漲跌才看得到
     sv("rect", { x: XC(c0) - wc / nc / 2, y: m.t, width: 5 * wc / nc, height: H - m.t - m.b, "class": "band" }, svg);
-    stext(svg, XA(P.added.a_offsets.indexOf(1)) - wa / na / 2 + 4, m.t - 8, "空檔", "panel-label");
+    stext(svg, XA(gapStart) - wa / na / 2 + 4, m.t - 8, "空檔", "panel-label");
     stext(svg, XC(c0) - wc / nc / 2 + 2, m.t - 8, "買進期", "panel-label");
     ts.forEach(function (t) {
       [[m.l, m.l + wa], [m.l + wa + gap, m.l + pw + gap]].forEach(function (s) {
@@ -531,19 +546,21 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
       });
       stext(svg, m.l - 8, Y(t) + 4, num(t * 100, 0, true), "tick", "end");
     });
-    P.added.a_offsets.forEach(function (o, i) {
+    aOff.forEach(function (o, i) {
       if (o % 5 === 0) stext(svg, XA(i), H - 10, o === 0 ? "A" : "A" + (o > 0 ? "+" : MINUS) + Math.abs(o), "tick", "middle");
     });
-    P.added.c_offsets.forEach(function (o, i) {
+    cOff.forEach(function (o, i) {
       if (o >= 0 && o % (wide ? 5 : 10) === 0) stext(svg, XC(i), H - 10, cday(o), "tick", "middle");
     });
     [["added", "s-a", "d-a", "被納入"], ["removed", "s-b", "d-b", "被剔除"]].forEach(function (g) {
       var p = P[g[0]];
-      sv("path", { d: p.a.map(function (v, i) { return (i ? "L" : "M") + XA(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(""), "class": "line " + g[1] }, svg);
-      sv("path", { d: p.c.map(function (v, i) { return (i ? "L" : "M") + XC(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(""), "class": "line " + g[1] }, svg);
+      sv("path", { d: p.a.map(function (v, i) { return (i ? "L" : "M") + XA(aOff.indexOf(p.a_offsets[i])).toFixed(1) + "," + Y(v).toFixed(1); }).join(""), "class": "line " + g[1] }, svg);
+      sv("path", { d: p.c.map(function (v, i) { return (i ? "L" : "M") + XC(cOff.indexOf(p.c_offsets[i])).toFixed(1) + "," + Y(v).toFixed(1); }).join(""), "class": "line " + g[1] }, svg);
     });
-    var ends = [["added", "被納入"], ["removed", "被剔除"]].map(function (g) { return { name: g[1], v: P[g[0]].c[nc - 1], y: Y(P[g[0]].c[nc - 1]) }; })
-      .sort(function (a, b) { return a.y - b.y; });
+    var ends = [["added", "被納入"], ["removed", "被剔除"]].map(function (g) {
+      var c = P[g[0]].c, v = c.length ? c[c.length - 1] : 0;
+      return { name: g[1], v: v, y: Y(v) };
+    }).sort(function (a, b) { return a.y - b.y; });
     if (ends[1].y - ends[0].y < 17) ends[1].y = ends[0].y + 17;
     ends.forEach(function (e) { stext(svg, m.l + pw + gap + 6, e.y + 4, (wide ? e.name + " " : "") + pct(e.v, 1), "end-val"); });
     var cross = sv("g", { "class": "cross", visibility: "hidden" }, svg), rule = sv("line", { y1: m.t, y2: H - m.b }, cross);
@@ -552,16 +569,30 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
     function show(k) {
       at = Math.max(0, Math.min(na + nc - 1, k));
       var inA = at < na, i = inA ? at : at - na, x = inA ? XA(i) : XC(i), key = inA ? "a" : "c";
-      var label = inA ? (P.added.a_offsets[i] === 0 ? "公告日 A" : "A" + (P.added.a_offsets[i] > 0 ? "+" : MINUS) + Math.abs(P.added.a_offsets[i])) : (P.added.c_offsets[i] === 0 ? "換股日 C" : cday(P.added.c_offsets[i]));
+      var o = inA ? aOff[i] : cOff[i];
+      var label = inA ? (o === 0 ? "公告日 A" : "A" + (o > 0 ? "+" : MINUS) + Math.abs(o)) : (o === 0 ? "換股日 C" : cday(o));
       rule.setAttribute("x1", x); rule.setAttribute("x2", x);
-      [["added", 0], ["removed", 1]].forEach(function (g) { pts[g[1]].setAttribute("cx", x); pts[g[1]].setAttribute("cy", Y(P[g[0]][key][i])); });
+      var tipRows = [];
+      [["added", 0, "k-a", "被納入"], ["removed", 1, "k-b dashed", "被剔除"]].forEach(function (g) {
+        var p = P[g[0]], idx = p[key + "_offsets"].indexOf(o), val = idx >= 0 ? p[key][idx] : null;
+        if (val != null) {
+          pts[g[1]].setAttribute("cx", x); pts[g[1]].setAttribute("cy", Y(val)); pts[g[1]].removeAttribute("visibility");
+        } else {
+          pts[g[1]].setAttribute("visibility", "hidden");
+        }
+        tipRows.push({ key: g[2], value: val == null ? "—" : pct(val), name: g[3] });
+      });
       cross.setAttribute("visibility", "visible");
-      tip.show(x, m.t, label, [{ key: "k-a", value: pct(P.added[key][i]), name: "被納入" }, { key: "k-b dashed", value: pct(P.removed[key][i]), name: "被剔除" }]);
+      tip.show(x, m.t, label, tipRows);
     }
     function hide() { cross.setAttribute("visibility", "hidden"); tip.hide(); }
     function move(e) {
       var x = e.clientX - svg.getBoundingClientRect().left;
-      show(x < m.l + wa + gap / 2 ? Math.floor((x - m.l) / (wa / na)) : na + Math.floor((x - m.l - wa - gap) / (wc / nc)));
+      if (x < m.l + wa + gap / 2) {
+        show(Math.max(0, Math.min(na - 1, Math.floor((x - m.l) / (wa / na)))));
+      } else {
+        show(na + Math.max(0, Math.min(nc - 1, Math.floor((x - m.l - wa - gap) / (wc / nc)))));
+      }
     }
     svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
     svg.addEventListener("pointerleave", hide); svg.addEventListener("blur", hide);
@@ -574,10 +605,13 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
     });
   }
   var P = S.paths;
+  var aOff1 = P.added.a_offsets.length >= P.removed.a_offsets.length ? P.added.a_offsets : P.removed.a_offsets;
+  var cOff1 = P.added.c_offsets.length >= P.removed.c_offsets.length ? P.added.c_offsets : P.removed.c_offsets;
+  function pathVal(p, key, o) { var idx = p[key + "_offsets"].indexOf(o); return idx >= 0 && p[key][idx] != null ? pct(p[key][idx]) : "—"; }
   table($("t1"), ["日", "被納入", "被剔除"],
-    P.added.a_offsets.map(function (o, i) { return { cells: [o === 0 ? "A" : "A" + (o > 0 ? "+" : MINUS) + Math.abs(o), pct(P.added.a[i]), pct(P.removed.a[i])] }; })
-    .concat(P.added.c_offsets.map(function (o, i) { return { cells: [cday(o), pct(P.added.c[i]), pct(P.removed.c[i])] }; })));
-  $("s1").textContent = "被納入的股票在空檔裡平均多漲 " + pct(M.gap.mean, 1) + "，元大買進的 5 天再多 " + pct(M.transition.mean, 1) + "（不顯著），之後 20 天跌回 " + pct(-M.after.mean, 1).replace("+", "") + "。被剔除的股票在空檔裡沒有明顯反應（" + pct(S.summary.main.removed.gap.mean, 1) + "）。";
+    aOff1.map(function (o) { return { cells: [o === 0 ? "A" : "A" + (o > 0 ? "+" : MINUS) + Math.abs(o), pathVal(P.added, "a", o), pathVal(P.removed, "a", o)] }; })
+    .concat(cOff1.map(function (o) { return { cells: [cday(o), pathVal(P.added, "c", o), pathVal(P.removed, "c", o)] }; })));
+  $("s1").textContent = "被納入的股票在空檔裡平均多漲 " + pct(M.gap.mean, 1) + "，元大買進的 5 天再多 " + pct(M.transition.mean, 1) + "，之後 20 天跌回 " + pct(-M.after.mean, 1).replace("+", "") + "；依事先定的雙檢定規則，主要樣本這幾段都未達顯著。被剔除的股票在空檔裡沒有明顯反應（" + pct(S.summary.main.removed.gap.mean, 1) + "）。";
 
   // ---------- figure 2: one row per rebalance ----------
   var EV = S.events.filter(function (e) { return e.main && e.added_stocks.length; });
@@ -588,13 +622,21 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
     var all = [0]; EV.forEach(function (e) { all.push(e.added.gap, e.added.after); });
     var ts = ticks(Math.min.apply(null, all), Math.max.apply(null, all), wide ? 6 : 4), lo = ts[0], hi = ts[ts.length - 1];
     function X(v) { return m.l + (v - lo) / (hi - lo) * pw; }
-    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "13 次換股各自的空檔和之後 20 天表現，數字在下面的逐次名單。" }, host);
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0",
+      "aria-label": EV.length + " 次換股各自的空檔和之後 20 天表現，數字在下面的表。" }, host);
     ts.forEach(function (t) {
       sv("line", { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, "class": Math.abs(t) < 1e-12 ? "baseline" : "grid" }, svg);
       stext(svg, X(t), H - 8, num(t * 100, 0, true), "tick", "middle");
     });
     sv("line", { x1: X(M.gap.mean), x2: X(M.gap.mean), y1: m.t, y2: H - m.b, "class": "mean-rule" }, svg);
-    var tip = tooltip(host);
+    var tip = tooltip(host), at = 0;
+    function show(k) {
+      if (!EV.length) return;
+      at = Math.max(0, Math.min(EV.length - 1, k));
+      var e = EV[at], y = m.t + RH * (at + .5);
+      tip.show(X(e.added.gap), y + 10, "換股日 " + e.c + "，納入 " + e.added_stocks.length + " 檔",
+        [{ key: "dotkey k-a", value: pct(e.added.gap), name: "空檔" }, { key: "dotkey hollow-key", value: pct(e.added.after), name: "之後 20 天" }]);
+    }
     EV.forEach(function (e, i) {
       var y = m.t + RH * (i + .5);
       stext(svg, 0, y + 4, e.c.slice(0, 7) + (wide ? "（" + e.added_stocks.length + " 檔）" : ""), "tick");
@@ -602,13 +644,22 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
       sv("circle", { cx: X(e.added.after), cy: y, r: 5, "class": "dot d-b hollow" }, svg);
       sv("circle", { cx: X(e.added.gap), cy: y, r: 5, "class": "dot d-a" }, svg);
       var hit = sv("rect", { x: 0, y: y - RH / 2, width: W, height: RH, "class": "hit" }, svg);
-      hit.addEventListener("pointermove", function () {
-        tip.show(X(e.added.gap), y + 10, "換股日 " + e.c + "，納入 " + e.added_stocks.length + " 檔",
-          [{ key: "dotkey k-a", value: pct(e.added.gap), name: "空檔" }, { key: "dotkey hollow-key", value: pct(e.added.after), name: "之後 20 天" }]);
-      });
-      hit.addEventListener("pointerleave", tip.hide);
+      hit.addEventListener("pointermove", function () { show(i); });
+      hit.addEventListener("pointerdown", function () { show(i); });
+    });
+    svg.addEventListener("pointerleave", tip.hide);
+    svg.addEventListener("blur", tip.hide);
+    svg.addEventListener("focus", function () { if (svg.matches(":focus-visible")) show(at); });
+    svg.addEventListener("keydown", function (e) {
+      var step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (e.key === "Escape") return tip.hide();
+      if (!step) return;
+      e.preventDefault(); show(at + step);
     });
   }
+  table($("t2"), ["換股日", "納入檔數", "空檔", "之後 20 天"], EV.map(function (e) {
+    return { cells: [e.c, e.added_stocks.length + " 檔", pct(e.added.gap), pct(e.added.after)] };
+  }).concat([{ cells: ["平均（" + EV.length + " 次）", S.meta.n_main_added + " 檔次", pct(M.gap.mean), pct(M.after.mean)] }]));
   var up = EV.filter(function (e) { return e.added.gap > 0; }).length, down = EV.filter(function (e) { return e.added.after < 0; }).length;
   $("s2").textContent = EV.length + " 次裡，有 " + up + " 次在空檔是正的，" + down + " 次在之後 20 天是負的。各次差很多：2026-06 那次空檔多漲 " + pct(EV[EV.length - 1].added.gap, 1) + "，2025-06 那次反而落後大盤 " + num(-EV.filter(function (e) { return e.c.slice(0, 7) === "2025-06"; })[0].added.gap * 100, 1) + "%。";
 
@@ -631,8 +682,8 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
     var ts = ticks(Math.min.apply(null, ys), Math.max.apply(null, ys), 5), lo = ts[0], hi = ts[ts.length - 1];
     function X(v) { return m.l + (lx(v) - xlo) / (xhi - xlo) * (W - m.l - m.r); }
     function Y(v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); }
-    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
-      "aria-label": "84 檔被納入股票的買盤壓力和漲幅散布圖，看不出關係。" }, host);
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0",
+      "aria-label": pts4.length + " 檔被納入股票的買盤壓力和漲幅散布圖，看不出關係。" }, host);
     ts.forEach(function (t) {
       sv("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), "class": Math.abs(t) < 1e-12 ? "baseline" : "grid" }, svg);
       stext(svg, m.l - 8, Y(t) + 4, num(t * 100, 0, true), "tick", "end");
@@ -644,18 +695,36 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
     var x0 = Math.pow(10, xmin), x1 = Math.pow(10, xmax), seg = [];  // 迴歸線不外推到沒有資料的地方
     for (var j = 0; j <= 40; j++) { var v = x0 * Math.pow(x1 / x0, j / 40); seg.push((j ? "L" : "M") + X(v).toFixed(1) + "," + Y(PR.a + PR.b * v).toFixed(1)); }
     sv("path", { d: seg.join(""), "class": "reg" }, svg);
-    var tip = tooltip(host);
-    pts4.forEach(function (p) {
-      var c = sv("circle", { cx: X(p.pressure), cy: Y(p.car), r: 4.5, "class": "dot d-a" }, svg);
+    var ord = pts4.slice().sort(function (a, b) { return a.pressure - b.pressure; });
+    var tip = tooltip(host), at = 0;
+    ord.forEach(function (p, i) {
+      sv("circle", { cx: X(p.pressure), cy: Y(p.car), r: 4.5, "class": "dot d-a" }, svg);
       var hit = sv("circle", { cx: X(p.pressure), cy: Y(p.car), r: 10, "class": "hit" }, svg);
-      hit.addEventListener("pointermove", function () {
-        tip.show(X(p.pressure), Y(p.car), (S.names[p.stock] || p.stock) + "（" + p.stock + "），" + p.date,
-          [{ value: num(p.pressure, 1) + " 天", name: "買盤壓力" }, { value: pct(p.car), name: "相對大盤" }]);
-      });
-      hit.addEventListener("pointerleave", tip.hide);
+      hit.addEventListener("pointermove", function () { show(i); });
+      hit.addEventListener("pointerdown", function () { show(i); });
+      hit.addEventListener("pointerleave", function (e) { if (e.pointerType !== "touch") hide(); });
+    });
+    var ring = sv("circle", { r: 7, fill: "none", stroke: "var(--ink)", "stroke-width": 2, "class": "cross", visibility: "hidden" }, svg);
+    function show(k) {
+      if (!ord.length) return;
+      at = Math.max(0, Math.min(ord.length - 1, k));
+      var p = ord[at], cx = X(p.pressure), cy = Y(p.car);
+      ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("visibility", "visible");
+      tip.show(cx, cy, (S.names[p.stock] || p.stock) + "（" + p.stock + "），" + p.date,
+        [{ value: num(p.pressure, 1) + " 天", name: "買盤壓力" }, { value: pct(p.car), name: "相對大盤" }]);
+    }
+    function hide() { ring.setAttribute("visibility", "hidden"); tip.hide(); }
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("focus", function () { if (svg.matches(":focus-visible")) show(at); });
+    svg.addEventListener("keydown", function (e) {
+      var step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1 }[e.key];
+      if (e.key === "Escape") return hide();
+      if (!step) return;
+      e.preventDefault(); show(at + step);
     });
   }
-  $("s4").textContent = "0056 買進的金額，中位數大約是這檔股票平常 " + num(median(pts4.map(function (p) { return p.pressure; })), 1) + " 天的成交金額，最多約 " + num(Math.max.apply(null, pts4.map(function (p) { return p.pressure; })), 0) + " 天。但買得多的股票沒有漲得比較多：壓力每多 1 天，漲幅平均差 " + pct(PR.b, 2) + "，p = " + pval(PR.p) + "。如果漲幅是 0056 自己的買盤推出來的，這條線應該往右上。";
+  $("s4").textContent = "0056 買進的金額，中位數大約是這檔股票平常 " + num(median(pts4.map(function (p) { return p.pressure; })), 1) + " 天的成交金額，最多約 " + num(Math.max.apply(null, pts4.map(function (p) { return p.pressure; })), 0) + " 天。但買得多的股票沒有漲得比較多：壓力每多 1 天，漲幅平均差 " + num(PR.b * 100, 2, true) + " 個百分點，p = " + pval(PR.p) + "。如果漲幅是 0056 自己的買盤推出來的，這條線應該往右上。";
   function median(a) { a = a.slice().sort(function (x, y) { return x - y; }); var n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; }
 
   // ---------- table 1 ----------
@@ -693,12 +762,14 @@ function cday(o) { return o === 0 ? "C" : "C" + (o > 0 ? "+" : MINUS) + Math.abs
   function evTable() {
     var e = S.events.filter(function (x) { return x.id === $("ev").value; })[0], rs = [];
     var f = function (v) { return v == null ? "—" : pct(v, 1); };
-    [["added_stocks", "被納入"], ["removed_stocks", "被剔除"]].forEach(function (side) {
+    [["added_stocks", "added", "被納入"], ["removed_stocks", "removed", "被剔除"]].forEach(function (side) {
       if (!e[side[0]].length) return;
-      rs.push({ group: side[1] + "（公告 " + e.a + "，換股 " + e.c + "）" });
+      rs.push({ group: side[2] + "（公告 " + e.a + "，換股 " + e.c + "）" });
       e[side[0]].forEach(function (s) {
         rs.push({ cells: [s.name + " " + s.id, f(s.pre), f(s.gap), f(s.transition), f(s.after), s.pressure == null ? "—" : num(s.pressure, 1) + " 天"] });
       });
+      var avg = e[side[1]];
+      if (avg) rs.push({ cells: ["該次平均", f(avg.pre), f(avg.gap), f(avg.transition), f(avg.after), "—"] });
     });
     table($("tev"), ["股票", "公告前", "空檔", "買進期", "之後", "買盤壓力"], rs);
   }

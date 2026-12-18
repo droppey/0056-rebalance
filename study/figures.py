@@ -44,17 +44,17 @@ def path(res: dict, out: Path) -> None:
                                    ("removed", {"color": INK2, "linewidth": 1.5, "linestyle": DASH},
                                     "Removed stocks")):
             p = res["paths"][side]
-            left.plot(p["a_offsets"], 100 * np.array(p["a"]), label=label, **style)
-            right.plot(p["c_offsets"], 100 * np.array(p["c"]), **style)
+            left.plot(p["a_offsets"], 100 * np.array(p["a"]), **style)
+            right.plot(p["c_offsets"], 100 * np.array(p["c"]), label=label, **style)
         for ax, day in ((left, "A"), (right, "C")):
             ax.axhline(0, color=AXIS, linewidth=0.8)
             ax.axvline(0, color=INK2, linewidth=1, linestyle=DASH)
             ax.set_xlabel(f"Trading days from day {day}")
         left.set_title("Around the announcement (A)", loc="left", fontsize=8.5)
         right.set_title("From the index change (C); buying starts at C's close", loc="left", fontsize=8.5)
-        right.axvspan(0, 4, color="#efefef", linewidth=0, zorder=0)
+        right.axvspan(-0.5, 4.5, color="#efefef", linewidth=0, zorder=0)
         left.set_ylabel("Cumulative abnormal return (%)")
-        left.legend(loc="upper left")
+        right.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="none", framealpha=0.92)
         _save(fig, out)
 
 

@@ -83,6 +83,25 @@ def test_placebo_without_any_complete_window_is_nan():
     assert np.isnan(es.placebo_p([0.01], [np.array([])]))
 
 
+def test_placebo_drops_events_with_nan_real_car():
+    pools = [np.zeros(50), np.full(50, 10.0)]
+    assert es.placebo_p([0.0, nan], pools) == pytest.approx(1.0)
+    assert np.isnan(es.placebo_p([nan], [np.zeros(50)]))
+
+
+def test_tests_placebo_uses_only_stocks_in_event_car():
+    import run
+    n = 140
+    ar = pd.DataFrame({"a": np.zeros(n), "b": np.full(n, 0.5)})
+    ar.loc[11:14, "b"] = nan
+    ar.loc[101:104, "b"] = nan
+    ev = pd.DataFrame({"main": [True, True], "added": [["a", "b"], ["a", "b"]], "removed": [[], []],
+                       "ia": [10, 100], "ic": [15, 105]})
+    ok = es.allowed_days(n, ev.ic)
+    res = run.tests(ar, ev, ok)
+    assert res["main"]["added"]["gap"]["placebo_p"] == pytest.approx(1.0)
+
+
 def test_figure_paths_never_reach_day_c_on_the_left():
     import run
     ar = pd.DataFrame({"s": np.full(120, 0.001)})

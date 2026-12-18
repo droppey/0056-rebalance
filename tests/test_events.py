@@ -28,6 +28,12 @@ def test_missing_change_day_is_the_day_before_effective():
     assert ev.c == pd.Timestamp("2021-06-18")
 
 
+def test_missing_change_day_before_data_is_an_error():
+    r = rows(change_after_close=float("nan"), effective_date="2021-06-01").iloc[0]
+    with pytest.raises(ValueError):
+        events.change_day(r, DAYS)
+
+
 def test_change_day_on_a_holiday_moves_back():  # 2013-09-20 中秋調整放假
     ev = events.build_events(rows(change_after_close="2021-06-19"), DAYS).iloc[0]
     assert ev.c == pd.Timestamp("2021-06-18")

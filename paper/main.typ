@@ -20,6 +20,7 @@
 }
 #let pc(x, d: 1) = if x == none { "—" } else { fmt(100 * x, d: d) + "%" }
 #let spc(x, d: 1) = if x > 0 { "+" + pc(x, d: d) } else { pc(x, d: d) }
+#let pv(p) = if p < 0.001 { "< 0.001" } else { fmt(p, d: 3) }
 #let pe(p) = if p < 0.001 { "< 0.001" } else { "= " + fmt(p, d: 3) }
 #let ci(t) = [[#pc(t.ci_low), #pc(t.ci_high)]]
 #let words = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
@@ -40,6 +41,7 @@
 #let early-ev = added-ev.filter(e => not e.main)
 #let gaps = main-ev.map(e => e.gap_days)
 #let n-early-stocks = early-ev.map(e => e.added_stocks.len()).sum()
+#let n-pr-2212 = PR.points.filter(p => p.date == "2022-12").len()
 #let year(d) = d.slice(0, 4)
 
 // the prose below says these things; stop the build if the results ever disagree
@@ -118,7 +120,7 @@ The gap return is #pc(M.gap.mean) (95 percent interval #ci(M.gap)), and in the t
 
 = Data
 
-*Rebalances.* Every index change from January 2008 to June 2026 comes from the technical notices of Taiwan Index Plus Corporation, the Taiwan Stock Exchange subsidiary that runs the exchange's index business; the index itself is compiled by the exchange with FTSE Russell. For each change I record day A, the announcement date, and day C, the last trading day on the old list. Each list was checked against Yuanta's published holdings where those are available. There are #added-ev.len() rebalances that add at least one stock: #M.gap.n from #r.meta.first_main to #r.meta.last_main (the main sample, #r.meta.n_main_added stock-events) and #E.gap.n from 2008 to 2019 (the comparison sample, #n-early-stocks stock-events). The main sample starts in 2020 because from then on every change used a five-day transition and the fund was large. In the main sample, A and C are #calc.min(..gaps) to #calc.max(..gaps) trading days apart. Reviews in March and September only remove stocks, so more rebalances remove stocks than add them.
+*Rebalances.* Every index change from January 2008 to June 2026 comes from the technical notices of Taiwan Index Plus Corporation, the Taiwan Stock Exchange subsidiary that runs the exchange's index business; the index itself is compiled by the exchange with FTSE Russell. For each change I record day A, the announcement date, and day C, the last trading day on the old list. Each list was checked against Yuanta's published holdings where those are available. There are #added-ev.len() rebalances that add at least one stock: #M.gap.n from #r.meta.first_main to #r.meta.last_main (the main sample, #r.meta.n_main_added stock-events) and #E.gap.n from 2008 to 2019 (the comparison sample, #n-early-stocks stock-events). The main sample starts in 2020 because from then on every change used a five-day transition and the fund was large. In the main sample, A and C are #calc.min(..gaps) to #calc.max(..gaps) trading days apart. Since 2017, semi-annual reviews in June and December add and remove stocks while quarterly reviews in March and September only remove stocks (whereas in 2011–2016 semi-annual reviews occurred in March and September and added stocks, with removal-only reviews in off quarters), so more rebalances remove stocks than add them.
 
 *Returns.* Daily closing prices, turnover and ex-dividend prices come from FinMind. Returns include dividends: on an ex-date the return is measured from the ex-dividend reference price, not the previous close. High-dividend stocks often go ex-dividend in June and July, close to the rebalances, so this matters. The market return is the TAIEX total-return index.
 
@@ -126,7 +128,7 @@ The gap return is #pc(M.gap.mean) (95 percent interval #ci(M.gap)), and in the t
 
 = Method
 
-The abnormal return of a stock is its return minus the market return. Its CAR over a window is the sum of the daily abnormal returns. For each rebalance I average the CARs of the stocks it adds, with equal weights, and drop a stock that lacks any day of the window. Each rebalance is then one observation. Stocks added on the same day move together, and testing them as independent observations would overstate significance @kolari2010; working with rebalance means avoids that, at the cost of few observations. Abnormal returns are not adjusted by a market model. Added stocks have often risen just before they are chosen, which would distort an estimated beta, and with daily data and short windows the simple market adjustment gives similar answers @brown1985.
+The abnormal return of a stock is its return minus the market return. Its CAR over a window is the sum of the daily abnormal returns. For each rebalance I average the CARs of the stocks it adds, with equal weights, and drop a stock that lacks any day of the window. Each rebalance is then one observation. Stocks added on the same day move together, and testing them as independent observations would overstate significance @kolari2010; working with rebalance means avoids that, at the cost of few observations. Abnormal returns are not adjusted by a market model. Added stocks have often risen just before they are chosen, which would distort an estimated intercept (alpha) and beta, and with daily data and short windows the simple market adjustment gives similar answers @brown1985.
 
 The five windows, in trading days, are: before (A−5 to A−1), day A, the gap (A+1 to C−1), buying (C to C+4) and after (C+5 to C+24). The announcement comes after the close, so day A should show no reaction. The gap is the main window; the others are secondary.
 
@@ -158,8 +160,8 @@ The design document also noted what the main test can detect. With thirteen reba
       table.cell(colspan: 3, align: center)[2008–2019 (_n_ = #E.gap.n)],
       [Window], [Mean], [_t_ _p_], [Placebo _p_], [Mean], [_t_ _p_], [Placebo _p_]),
     rule(0.5pt),
-    ..windows.map(w => (wname.at(w), spc(M.at(w).mean), fmt(M.at(w).p, d: 3), fmt(M.at(w).placebo_p, d: 3),
-      spc(E.at(w).mean), fmt(E.at(w).p, d: 3), fmt(E.at(w).placebo_p, d: 3))).flatten(),
+    ..windows.map(w => (wname.at(w), spc(M.at(w).mean), pv(M.at(w).p), pv(M.at(w).placebo_p),
+      spc(E.at(w).mean), pv(E.at(w).p), pv(E.at(w).placebo_p))).flatten(),
     rule(0.8pt),
   )
   #note[Each observation is one rebalance: the equal-weighted mean CAR of the stocks it added. The _t_-test is two-sided; the placebo _p_-value is from 1,000 draws of random windows away from index changes, in the same years, centred on the draws. A window counts as significant only if both _p_-values are below 0.05.]],
@@ -179,7 +181,7 @@ The comparison sample shows smaller and more uniform moves. Added stocks gained 
 
 Removed stocks show nothing in the main sample: no window is significant, and the gap mean is #pc(MR.gap.mean) over #MR.gap.n rebalances. In the comparison sample removed stocks fell #pc(calc.abs(ER.gap.mean)) in the gap (#pp(ER.gap)), the only significant window on that side. #citet(<chen2004>) find for the S&P 500 that additions gain permanently while deletions do not lose permanently; with windows of at most a month, this paper cannot speak to permanence.
 
-Buying pressure does not explain which stocks rose (@fig-pressure). The slope is #fmt(100 * PR.b, d: 2) percentage points of CAR per day of turnover bought (clustered _p_ #pe(PR.p), #PR.n stocks in #PR.clusters rebalances; #nw(PR.dropped) stock has no prices during a trading halt in the window). Stocks the fund bought in large amounts relative to their turnover did not rise more than stocks it barely moved. With #PR.clusters clusters the test has little power, but it gives no support to the simplest price-pressure story.
+Buying pressure does not explain which stocks rose (@fig-pressure). The slope is #fmt(100 * PR.b, d: 2) percentage points of CAR per day of turnover bought (clustered _p_ #pe(PR.p), #PR.n stocks in #PR.clusters rebalances; #nw(PR.dropped) stock has no prices during a trading halt in the window). Stocks the fund bought in large amounts relative to their turnover did not rise more than stocks it barely moved. With #PR.clusters clusters the test has little power, but it gives no support to the simplest price-pressure story. The regression is also fragile in structure: cluster sizes are heavily unbalanced (December 2022 alone supplies #n-pr-2212 of #PR.n observations), the specification omits rebalance fixed effects, and a few heavily traded stocks with large returns (such as in June 2021 and June 2026) sit at the low-pressure end of the distribution.
 
 #figure(
   image("fig3_pressure.svg", width: 100%),
@@ -192,7 +194,7 @@ Three checks were fixed in advance. Dropping the December 2022 rebalance, when a
 
 = Limitations
 
-Thirteen rebalances can detect only large effects; the main test had an 80 percent chance only for a gap return near #pc(mde). A rise between A and C need not be caused by 0056: other high-dividend ETFs may buy the same stocks, and traders may guess the list before it is published, which the drift before A suggests. The large gain of June 2026 came during a broad rally in memory-chip stocks. The announcement time "after the close" follows the index provider's practice and news timestamps; I did not find the original time for every notice. Buying pressure counts only 0056’s own purchases. The comparison between the two samples is descriptive; no test of the difference was set in advance.
+Thirteen rebalances can detect only large effects; the main test had an 80 percent chance only for a gap return near #pc(mde). Because the placebo test excludes thirty trading days on either side of every index change (including quarterly removal-only reviews), allowed random windows in the main sample fall into a handful of non-June/July and non-December/January strips rather than the same calendar months as the semi-annual additions. A rise between A and C need not be caused by 0056: other high-dividend ETFs may buy the same stocks, and traders may guess the list before it is published, which the drift before A suggests. The multi-ETF overlap check removes only same-direction additions by other high-dividend ETFs within ten trading days of C; it does not adjust for opposite-direction deletions by other funds, and four 00713 and 00878 rebalances during 2020–2026 whose notices lack recorded effective dates are skipped by the filter. The large gain of June 2026 came during a broad rally in memory-chip stocks. The announcement time "after the close" follows the index provider's practice and news timestamps; I did not find the original time for every notice. Buying pressure counts only 0056’s own purchases, and the stock-level regression has unbalanced clusters, no rebalance fixed effects, and a few heavily traded outliers. The comparison between the two samples is descriptive; no test of the difference was set in advance.
 
 = Conclusion
 

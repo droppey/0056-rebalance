@@ -51,3 +51,14 @@ def test_headline_font_covers_headline():
 def test_site_links_paper():
     assert 'href="0056-rebalance.pdf"' in HTML
     assert (ROOT / "site" / "0056-rebalance.pdf").stat().st_size > 50_000
+
+
+def test_readme_matches_data():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    main, early = DATA["summary"]["main"]["added"], DATA["summary"]["early"]["added"]
+    gap = main["gap"]
+    assert f"{gap['mean'] * 100:.1f}%" in readme
+    assert f"{-main['after']['mean'] * 100:.1f}%" in readme
+    assert f"安慰劑檢定是 {gap['placebo_p']:.3f}" in readme
+    assert f"t 檢定是 {gap['p']:.3f}" in readme
+    assert f"{gap['n']} 次未達顯著" in readme and f"{early['gap']['n']} 次則顯著" in readme
